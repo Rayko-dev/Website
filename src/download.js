@@ -68,7 +68,7 @@ function startJob(url, filename) {
     filename: safeName(filename),
     state: "working",
     percent: 0,
-    message: "Analyse de la vidéo…",
+    message: "Analyse de la vidéo... (prend du temps)",
     error: null,
     process: null,
     duration: 0,
@@ -162,7 +162,7 @@ function runFFmpeg(job, url) {
     if (job.state === "error" || job.state === "cancelled") return;
 
     if (code === 0 && fs.existsSync(job.file) && fs.statSync(job.file).size > 0) {
-      job.state = "done"; job.percent = 100; job.message = "Fichier prêt.";
+      job.state = "done"; job.percent = 100; job.message = "Fichier en cours de préparation (peut prendre plusieurs minutes selon vôtre connexion).";
     } else {
       job.state = "error";
       job.error = stderr.trim() || `FFmpeg a échoué (code ${code}).`;
