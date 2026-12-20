@@ -84,7 +84,7 @@ function startJob(url, filename) {
     // MP4 direct : téléchargement HTTP sans FFmpeg
     streamToFile(url, file).then(() => {
       if (job.state === "cancelled") return;
-      try { const stat = fs.statSync(file); job.percent = 100; job.state = "done"; job.message = "Fichier prêt."; }
+      try { const stat = fs.statSync(file); job.percent = 100; job.state = "done"; job.message = "Fichier en cours de préparation (peut prendre plusieurs minutes selon vôtre connexion)."; }
       catch (e) { job.state = "error"; job.error = "Fichier vide ou introuvable après téléchargement."; }
     }).catch(err => {
       job.state = "error"; job.error = err.message;
