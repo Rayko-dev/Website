@@ -1,0 +1,41 @@
+name: Discord - notification de déploiement
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prévenir le serveur Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "Le secret DISCORD_WEBHOOK_URL n'est pas configuré."
+            exit 1
+          fi
+
+          python3 - <<'PY' > payload.json
+          import json, os
+          print(json.dumps({
+            "embeds": [{
+              "title": "🚀 Mise à jour RaykoStream en cours",
+              "description": "Une nouvelle mise à jour est en cours de déploiement.\n\nLe site peut redémarrer ou être momentanément indisponible. Merci de patienter quelques instants ! 💜",
+              "color": 10181046,
+              "fields": [
+                {"name": "Commit", "value": os.environ.get("COMMIT_MESSAGE", "Mise à jour"), "inline": False},
+                {"name": "Auteur", "value": os.environ.get("ACTOR", "GitHub"), "inline": True},
+                {"name": "Suivre le push", "value": "[Voir le commit](" + os.environ.get("COMMIT_URL", "https://github.com") + ")", "inline": True}
+              ],
+              "footer": {"text": "RaykoStream • Déploiement automatique"}
+            }]
+          }))
+          PY
+
+          curl --fail-with-body -sS -H "Content-Type: application/json" --data @payload.json "$DISCORD_WEBHOOK_URL"
