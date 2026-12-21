@@ -1,0 +1,1 @@
+Fichier temporaire créé pour tester les notifications de push GitHub vers Discord.
