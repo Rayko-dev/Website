@@ -129,3 +129,35 @@ html.ry-noscroll, html.ry-noscroll body { overflow: hidden; }
     height:100% !important;
     object-fit:contain !important;
 }
+
+
+/* Le vrai élément passé à requestFullscreen est .ry-player (pas la page). */
+.ry-player:fullscreen,
+.ry-player:-webkit-full-screen {
+    position:fixed !important;
+    inset:0 !important;
+    z-index:2147483647 !important;
+    display:block !important;
+    width:100vw !important;
+    height:100vh !important;
+    height:100dvh !important;
+    max-width:none !important;
+    max-height:none !important;
+    aspect-ratio:auto !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    overflow:hidden !important;
+    background:#000 !important;
+}
+.ry-player:fullscreen .ry-video,
+.ry-player:-webkit-full-screen .ry-video {
+    position:absolute !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    max-width:none !important;
+    max-height:none !important;
+    object-fit:contain !important;
+}
