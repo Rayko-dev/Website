@@ -665,7 +665,7 @@ const server = http.createServer(async (req, res) => {
       const url = validateUrl(body.url);
       const filename = safeName(body.filename);
       const job = startJob(url, filename);
-      downloadOwners.set(job.id, user.username);
+      downloadOwners.set(job.id, { username: user.username, key: crypto.randomBytes(24).toString("hex") });
       return send(res, 202, { id: job.id });
     } catch (error) {
       return send(res, 400, { error: error.message });
@@ -675,9 +675,14 @@ const server = http.createServer(async (req, res) => {
   const match = pathname.match(/^\/api\/download\/([a-f0-9-]+)(?:\/(status|file))?$/i);
   if (match) {
     const [, id, action] = match;
-    const user = currentUser(req);
-    if (!user) return send(res, 401, { error: "Connexion requise." });
-    if (downloadOwners.get(id) !== user.username) return send(res, 404, { error: "Téléchargement introuvable." });
+    const owner = downloadOwners.get(id);
+    const isFileRequest = req.method === "GET" && action === "file";
+    const user = isFileRequest ? null : currentUser(req);
+    const suppliedKey = parsed.searchParams.get("key") || "";
+    const authorized = isFileRequest
+      ? Boolean(owner && suppliedKey && suppliedKey.length === owner.key.length && crypto.timingSafeEqual(Buffer.from(suppliedKey), Buffer.from(owner.key)))
+      : Boolean(user && owner && owner.username === user.username);
+    if (!authorized) return send(res, 404, { error: "Téléchargement introuvable." });
     const job = getJob(id);
     if (!job) { downloadOwners.delete(id); return send(res, 404, { error: "Téléchargement introuvable ou expiré." }); }
 
