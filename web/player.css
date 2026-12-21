@@ -94,3 +94,38 @@ html.ry-noscroll, html.ry-noscroll body { overflow: hidden; }
 .ry-live.ry-ui .ry-live-badge,
 .ry-live.ry-paused .ry-live-badge { display: inline-flex !important; }
 @keyframes ry-live-pulse { 50% { opacity: .45; box-shadow: 0 0 3px rgba(239,68,68,.35); } }
+
+
+/* Fix du plein écran déclenché depuis « Reprendre » :
+   le wrapper et le lecteur doivent tous deux occuper la fenêtre entière. */
+.player-wrapper:fullscreen,
+.player-wrapper:-webkit-full-screen {
+    width:100vw !important;
+    height:100vh !important;
+    max-width:none !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    overflow:hidden !important;
+    background:#000 !important;
+    border-radius:0 !important;
+}
+.player-wrapper:fullscreen .ry-player,
+.player-wrapper:-webkit-full-screen .ry-player {
+    width:100vw !important;
+    height:100vh !important;
+    max-width:none !important;
+    max-height:none !important;
+    aspect-ratio:auto !important;
+    margin:0 !important;
+    border-radius:0 !important;
+}
+.player-wrapper:fullscreen .ry-player .ry-video,
+.player-wrapper:-webkit-full-screen .ry-player .ry-video {
+    width:100% !important;
+    height:100% !important;
+    object-fit:contain !important;
+}
