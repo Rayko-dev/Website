@@ -66,7 +66,7 @@ client.once("ready", async () => {
         console.log("Notif envoyée pour", username);
       }
     } catch (e) { console.error("Poll error:", e.message); }
-  }, 10000);
+  }, 1000);
 });
 
 client.on("interactionCreate", async (interaction) => {
