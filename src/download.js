@@ -119,10 +119,13 @@ function probeAndRun(job, url) {
 function runFFmpeg(job, url) {
   if (job.state === "cancelled") return;
   job.message = "Téléchargement et conversion…";
+  const videoArgs = job.hls
+    ? ["-c:v", "copy"]
+    : ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23"];
   const args = [
     "-y", "-hide_banner", "-loglevel", "error", "-user_agent", USER_AGENT,
     "-i", url, "-map", "0:v:0?", "-map", "0:a:0?",
-    "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+    ...videoArgs, "-c:a", "aac", "-b:a", "160k",
     "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", job.file
   ];
   const child = spawn(FFMPEG_PATH, args, { stdio: ["ignore", "pipe", "pipe"] });
