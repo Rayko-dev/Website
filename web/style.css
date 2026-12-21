@@ -1203,3 +1203,58 @@ body.theme-christmas .rayko-theme-option.selected{border-color:#eab308}
 #raykoThemesModal{z-index:26000}
 #raykoThemesModal .rayko-themes-panel{width:min(100%,480px)}
 #raykoThemesModal .rayko-theme-option{min-height:64px}
+
+
+/* THEMES V2 — palettes globales, sans accents violets résiduels */
+body.theme-light{
+  --background:#f5f6f8;--background-soft:#eceef2;--bg:#f5f6f8;
+  --surface:#fff;--surface-light:#f0f1f4;--surface-hover:#e3e5ea;
+  --purple:#20242c;--purple-light:#111827;--purple-dark:#374151;
+  --text:#17191f;--text-soft:#3f4652;--muted:#697180;
+  --border:rgba(20,25,35,.12);--border-strong:rgba(20,25,35,.24);
+  --shadow-purple:0 8px 26px rgba(20,25,35,.08);
+  background:#f5f6f8!important;background-image:none!important;color:#17191f!important;
+}
+body.theme-light .header{background:rgba(255,255,255,.96)!important}
+body.theme-light .hero-overlay{background:linear-gradient(180deg,transparent 35%,#f5f6f8 100%)!important}
+body.theme-light .background-glow{display:none!important}
+body.theme-light .brand-icon svg,body.theme-light .brand-icon img{filter:none}
+body.theme-light .nav-link:hover,body.theme-light .nav-link.active{background:#e8eaf0;color:#17191f}
+body.theme-light .hero-label{background:#e9ebf0;border-color:#d4d7df;color:#303744}
+body.theme-light .hero-label-dot{background:#303744;box-shadow:none}
+body.theme-light .hero h1 span{background:none;color:#17191f;-webkit-text-fill-color:#17191f}
+body.theme-light button:not(.rayko-settings-close),body.theme-light .profile-avatar{--purple:#303744;--purple-dark:#17191f}
+body.theme-light .movie-card,body.theme-light .anime-card,body.theme-light .media-card{box-shadow:0 5px 22px rgba(20,25,35,.08)}
+body.theme-light .rayko-settings-eyebrow{color:#303744}
+body.theme-light .rayko-open-themes{background:#eceef2!important;border-color:#d5d8df!important;color:#17191f!important}
+body.theme-light .rayko-open-themes span{color:#555d69!important}
+
+body.theme-christmas{
+  --background:#071b13;--background-soft:#0b2419;--bg:#071b13;
+  --surface:#102d20;--surface-light:#173b2a;--surface-hover:#205238;
+  --purple:#d5ad55;--purple-light:#f1d58a;--purple-dark:#8c2630;
+  --text:#fff8e9;--text-soft:#e5dfcf;--muted:#b9b19e;
+  --border:rgba(232,196,116,.2);--border-strong:rgba(232,196,116,.48);
+  --shadow-purple:0 0 28px rgba(18,91,54,.18);
+  background:#071b13!important;background-image:none!important;color:#fff8e9!important;
+}
+body.theme-christmas .header{background:rgba(7,27,19,.97)!important;border-bottom-color:rgba(232,196,116,.25)}
+body.theme-christmas .hero-overlay{background:linear-gradient(180deg,rgba(7,27,19,.05) 25%,#071b13 100%)!important}
+body.theme-christmas .background-glow{display:none!important}
+body.theme-christmas .background-grid{background-image:linear-gradient(rgba(232,196,116,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(232,196,116,.035) 1px,transparent 1px)}
+body.theme-christmas .brand-icon svg,body.theme-christmas .brand-icon img{filter:drop-shadow(0 0 9px rgba(232,196,116,.25))}
+body.theme-christmas .brand-name span,body.theme-christmas .hero h1 span{background:none!important;color:#e8c474!important;-webkit-text-fill-color:#e8c474!important}
+body.theme-christmas .nav-link:hover,body.theme-christmas .nav-link.active{background:rgba(232,196,116,.1);color:#f7e6bd}
+body.theme-christmas .hero-label{background:rgba(18,91,54,.35);border-color:rgba(232,196,116,.4);color:#f1d58a}
+body.theme-christmas .hero-label-dot{background:#d5ad55;box-shadow:0 0 8px rgba(232,196,116,.5)}
+body.theme-christmas .hero-button,body.theme-christmas .search-button{background:linear-gradient(135deg,#a52b36,#145c3b)!important;border:1px solid #d5ad55!important;color:#fff8e9!important}
+body.theme-christmas .profile-avatar{background:linear-gradient(135deg,#a52b36,#145c3b)!important;border:1px solid #d5ad55}
+body.theme-christmas .movie-card,body.theme-christmas .anime-card,body.theme-christmas .media-card{border-color:rgba(232,196,116,.16);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+body.theme-christmas .rayko-settings-panel{background:linear-gradient(145deg,#123b28,#091f16)!important;border-color:rgba(232,196,116,.35)!important}
+body.theme-christmas .rayko-settings-eyebrow,body.theme-christmas .rayko-volume-row strong{color:#e8c474!important}
+body.theme-christmas .rayko-open-themes{background:#173b2a!important;border-color:rgba(232,196,116,.35)!important;color:#fff8e9!important}
+body.theme-christmas .rayko-open-themes span{color:#d8cfb9!important}
+body.theme-christmas .rayko-theme-option{background:#123323!important;border-color:rgba(232,196,116,.22)!important;color:#fff8e9!important}
+body.theme-christmas .rayko-theme-option.selected{border-color:#e8c474!important;box-shadow:0 0 0 1px #e8c474}
+body.theme-christmas .rayko-settings-save{background:linear-gradient(135deg,#a52b36,#145c3b)!important;border:1px solid #d5ad55!important}
+body.theme-christmas input,body.theme-christmas select{accent-color:#d5ad55}
