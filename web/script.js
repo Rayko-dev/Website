@@ -2192,6 +2192,8 @@ function injectAuthUI() {
     subscribeBtn.addEventListener("mouseleave", () => { subscribeBtn.style.filter = "none"; });
     headerRight.appendChild(subscribeBtn);
     headerRight.appendChild(btn);
+    const discordButton = headerRight.querySelector(".discord-button");
+    if (discordButton) headerRight.insertBefore(discordButton, btn);
 }
 
 function updateAccountButton() {
