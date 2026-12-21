@@ -2606,6 +2606,59 @@ function showAdminPanel() {
     modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
 }
 
+function showAdminNotice(message, type = "info") {
+    const host = document.querySelector("#adminModal .admin-modal");
+    if (!host) return;
+    host.querySelector(".admin-inline-notice")?.remove();
+    const notice = document.createElement("div");
+    notice.className = "admin-inline-notice " + type;
+    notice.textContent = message;
+    host.insertBefore(notice, host.querySelector("#adminPanelContent"));
+    setTimeout(() => notice.remove(), 5000);
+}
+
+function showAdminBanDialog(username) {
+    return new Promise(resolve => {
+        document.querySelector("#adminBanDialog")?.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "adminBanDialog";
+        overlay.className = "admin-ban-overlay";
+        overlay.innerHTML = `
+            <form class="admin-ban-dialog" role="dialog" aria-modal="true" aria-labelledby="adminBanTitle">
+                <div class="admin-ban-heading"><span class="admin-ban-icon">⛔</span><div><h3 id="adminBanTitle">Bannir ${escapeHTML(username)}</h3><p>Configure le bannissement avant de le confirmer.</p></div></div>
+                <label class="admin-ban-label" for="adminBanReason">Motif du bannissement</label>
+                <textarea id="adminBanReason" class="admin-ban-reason" maxlength="300" placeholder="Explique pourquoi cet utilisateur est banni…"></textarea>
+                <label class="admin-ban-label" for="adminBanDuration">Durée</label>
+                <select id="adminBanDuration" class="admin-ban-duration">
+                    <option value="1">1 heure</option><option value="6">6 heures</option><option value="24" selected>24 heures</option>
+                    <option value="168">7 jours</option><option value="720">30 jours</option><option value="0">Permanent</option>
+                </select>
+                <div class="admin-ban-preview" id="adminBanPreview">Le compte sera bloqué pendant 24 heures.</div>
+                <div class="admin-ban-actions"><button type="button" class="admin-ban-cancel">Annuler</button><button type="submit" class="admin-ban-confirm">Confirmer le bannissement</button></div>
+            </form>`;
+        document.body.appendChild(overlay);
+        const form = overlay.querySelector("form");
+        const duration = overlay.querySelector("#adminBanDuration");
+        const preview = overlay.querySelector("#adminBanPreview");
+        let settled = false;
+        const finish = value => { if (settled) return; settled = true; overlay.remove(); resolve(value); };
+        const updatePreview = () => {
+            const hours = Number(duration.value);
+            preview.textContent = hours === 0 ? "Le compte sera banni sans date d’expiration." : "Le compte sera bloqué pendant " + (hours < 24 ? hours + " heure(s)." : hours / 24 + " jour(s).");
+        };
+        duration.addEventListener("change", updatePreview);
+        overlay.querySelector(".admin-ban-cancel").addEventListener("click", () => finish(null));
+        overlay.addEventListener("click", e => { if (e.target === overlay) finish(null); });
+        form.addEventListener("submit", e => {
+            e.preventDefault();
+            finish({ reason: overlay.querySelector("#adminBanReason").value.trim() || "Aucune raison donnée.", hours: Number(duration.value) });
+        });
+        const onKey = e => { if (e.key === "Escape") { document.removeEventListener("keydown", onKey); finish(null); } };
+        document.addEventListener("keydown", onKey);
+        overlay.querySelector("#adminBanReason").focus();
+    });
+}
+
 async function loadAdminUsers() {
     const container = document.getElementById("adminTabUsers");
     if (!container) return;
@@ -2663,26 +2716,26 @@ async function loadAdminUsers() {
         });
         container.querySelectorAll(".btn-ban").forEach(btn => {
             btn.addEventListener("click", async () => {
-                const username = btn.dataset.user;
-                const reason = prompt("Raison du bannissement :") || "Aucune raison";
-                const hours = prompt("Durée en heures (0 = permanent) :") || "0";
+                const details = await showAdminBanDialog(btn.dataset.user);
+                if (!details) return;
+                btn.disabled = true;
                 try {
                     const res = await fetch("/api/admin/ban", {
                         method: "POST",
                         headers: { "Content-Type": "application/json", ...authHeaders() },
-                        body: JSON.stringify({ target: username, type: "user", reason, hours: Number(hours) || 0 })
+                        body: JSON.stringify({ target: btn.dataset.user, type: "user", reason: details.reason, hours: details.hours })
                     });
                     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Erreur");
-                    loadAdminUsers();
+                    await loadAdminUsers();
                 } catch (err) {
-                    alert("Erreur: " + err.message);
+                    showAdminNotice("Impossible de bannir cet utilisateur : " + err.message, "error");
+                    btn.disabled = false;
                 }
             });
         });
         container.querySelectorAll(".btn-unban").forEach(btn => {
             btn.addEventListener("click", async () => {
                 const username = btn.dataset.user;
-                if (!confirm("Débannir " + username + " ?")) return;
                 try {
                     const res = await fetch("/api/admin/unban", {
                         method: "POST",
