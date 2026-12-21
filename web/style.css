@@ -1155,3 +1155,35 @@ button:active, .account-button:active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
     .banned-logout { transition: none; }
 }
+
+
+/* Thèmes RaykoStream : clair et Noël */
+.rayko-open-themes{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:-5px 0 18px;padding:13px 15px;border:1px solid rgba(192,132,252,.25);border-radius:12px;background:rgba(168,85,247,.09);color:var(--text,#f5f0fa);font:700 13px inherit;text-align:left;cursor:pointer}
+.rayko-open-themes span{color:var(--muted,#aaa);font-size:11px;font-weight:600}
+.rayko-theme-list{display:grid;gap:10px;margin:18px 0}
+.rayko-theme-option{display:grid;grid-template-columns:52px 1fr 22px;align-items:center;gap:13px;width:100%;padding:12px;border:1px solid rgba(192,132,252,.16);border-radius:13px;background:rgba(255,255,255,.035);color:var(--text,#fff);text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.rayko-theme-option:hover{transform:translateY(-1px);border-color:rgba(192,132,252,.5)}
+.rayko-theme-option.selected{border-color:#a855f7;background:rgba(168,85,247,.12);box-shadow:0 0 0 2px rgba(168,85,247,.08)}
+.rayko-theme-option>span:nth-child(2){display:grid;gap:4px}.rayko-theme-option small{color:var(--muted,#aaa);font-size:11px}
+.rayko-theme-option i{display:none;color:#c084fc;font-style:normal;font-weight:900}.rayko-theme-option.selected i{display:block}
+.rayko-theme-swatch{height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:linear-gradient(135deg,#0b0b0d 50%,#a855f7 50%)}
+.theme-preview-light .rayko-theme-swatch{background:linear-gradient(135deg,#fff 50%,#111 50%)}
+.theme-preview-christmas .rayko-theme-swatch{background:linear-gradient(135deg,#b91c1c 0 33%,#14532d 33% 66%,#eab308 66%)}
+body.theme-light{--bg:#f4f4f5;--background:#f4f4f5;--card:#fff;--surface:#fff;--surface-light:#e9e9ed;--surface-hover:#dedee5;--text:#17171b;--text-soft:#41414b;--muted:#666671;--border:rgba(24,24,27,.14);--border-strong:rgba(24,24,27,.25);--purple:#6d28d9;background:#f4f4f5!important;color:#17171b!important}
+body.theme-light .header,body.theme-light .footer,body.theme-light .explorer-sidebar,body.theme-light .media-card,body.theme-light .movie-card,body.theme-light .anime-card{background-color:#fff;color:#17171b;border-color:#dedee5}
+body.theme-light .nav-link,body.theme-light h1,body.theme-light h2,body.theme-light h3,body.theme-light p{color:inherit}
+body.theme-light .background-effects{opacity:.12}
+body.theme-light input,body.theme-light select{background:#fff!important;color:#17171b!important;border-color:#d4d4d8!important}
+body.theme-light .rayko-settings-panel{background:linear-gradient(145deg,#fff,#f1f1f5);color:#17171b;border-color:#d4d4d8}
+body.theme-light .rayko-settings-close{color:#17171b;background:#e8e8ed}
+body.theme-light .rayko-theme-option{color:#17171b;background:#f5f5f7;border-color:#ddd}
+body.theme-light .rayko-settings-hint,body.theme-light .rayko-theme-option small{color:#555}
+body.theme-christmas{--bg:#09150f;--background:#09150f;--card:#10251a;--surface:#10251a;--surface-light:#173525;--surface-hover:#20452f;--text:#f7f5e9;--text-soft:#d9e8d9;--muted:#a9c1ad;--border:rgba(220,190,100,.2);--border-strong:rgba(220,190,100,.4);--purple:#d5a82f;background:#09150f!important;color:#f7f5e9!important}
+body.theme-christmas .background-glow{background:#b91c1c!important;opacity:.13}
+body.theme-christmas .nav-link::after{background:linear-gradient(90deg,#dc2626,#eab308,#16a34a)}
+body.theme-christmas .heading-accent,body.theme-christmas .section-eyebrow{color:#eabf50}
+body.theme-christmas .hero-button,body.theme-christmas .search-button{background:linear-gradient(135deg,#b91c1c,#166534);border-color:rgba(234,179,8,.35)}
+body.theme-christmas .rayko-settings-panel{background:linear-gradient(145deg,#183323,#0b1c12);border-color:rgba(234,179,8,.3)}
+body.theme-christmas .rayko-settings-eyebrow{color:#eabf50}
+body.theme-christmas .rayko-theme-option{background:rgba(255,255,255,.04);border-color:rgba(234,179,8,.18)}
+body.theme-christmas .rayko-theme-option.selected{border-color:#eab308}
