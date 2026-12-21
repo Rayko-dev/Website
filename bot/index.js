@@ -118,13 +118,29 @@ async function createRaykoServer(interaction) {
   await textChannel("📢・annonces", info, publicRead);
   await textChannel("🔗・liens-raykostream", info, publicRead);
   await textChannel("🔗・url", info, publicRead);
-  await textChannel("🍯・honeypot", info, [
+  const honeypotChannel = await textChannel("🍯・honeypot", info, [
     { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
     { id: unverified.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
     { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
     { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
     { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
   ]);
+  const honeyCfg = loadConfig();
+  honeyCfg.honeypotCounts = honeyCfg.honeypotCounts || {};
+  const honeyCount = honeyCfg.honeypotCounts[guild.id] || 0;
+  const honeyNotice = new EmbedBuilder()
+    .setColor(0xe74c3c)
+    .setTitle("🍯・HONEYPOT — PIÈGE ANTI-BOT")
+    .setDescription("⛔ **NE RIEN ÉCRIRE ICI !**\n\nCe salon est un piège de sécurité. Aucun membre légitime n’a besoin d’y envoyer un message.\n\n⚠️ **Tout message envoyé ici sera automatiquement supprimé et son auteur sera banni définitivement du serveur.**")
+    .addFields({ name: "🤖 Bots/piégeurs bannis", value: String(honeyCount), inline: true })
+    .setFooter({ text: "RaykoStream Security • Ne pas écrire dans ce salon" });
+  const honeyRecent = await honeypotChannel.messages.fetch({ limit: 30 }).catch(() => null);
+  const existingHoneyNotice = honeyRecent?.find(m => m.author.id === client.user.id && m.embeds[0]?.footer?.text === "RaykoStream Security • Ne pas écrire dans ce salon");
+  if (existingHoneyNotice) await existingHoneyNotice.edit({ embeds: [honeyNotice] });
+  else {
+    const postedHoneyNotice = await honeypotChannel.send({ embeds: [honeyNotice] });
+    await postedHoneyNotice.pin().catch(() => {});
+  }
   await textChannel("💬・général", community, publicChat);
   await textChannel("🎬・clips-et-partages", community, publicChat);
   await textChannel("🆘・aide-et-support", community, publicChat);
@@ -228,7 +244,19 @@ client.on("guildMemberRemove", async (member) => {
 client.on("messageCreate", async (message) => {
   if (!message.guild || message.author.bot || message.channel.name !== "🍯・honeypot") return;
   try {
-    await message.guild.members.ban(message.author.id, { reason: "Honeypot anti-bot RaykoStream — bannissement automatique" });
+    await message.delete().catch(() => {});
+    await message.guild.members.ban(message.author.id, { reason: "Honeypot RaykoStream : message envoyé dans le salon piège — bannissement permanent" });
+    const cfg = loadConfig();
+    cfg.honeypotCounts = cfg.honeypotCounts || {};
+    cfg.honeypotCounts[message.guild.id] = (cfg.honeypotCounts[message.guild.id] || 0) + 1;
+    saveConfig(cfg);
+    const recent = await message.channel.messages.fetch({ limit: 30 }).catch(() => null);
+    const notice = recent?.find(m => m.author.id === client.user.id && m.embeds[0]?.footer?.text === "RaykoStream Security • Ne pas écrire dans ce salon");
+    if (notice) {
+      const current = notice.embeds[0];
+      const updated = EmbedBuilder.from(current).setFields({ name: "🤖 Bots/piégeurs bannis", value: String(cfg.honeypotCounts[message.guild.id]), inline: true });
+      await notice.edit({ embeds: [updated] }).catch(() => {});
+    }
     console.log(`Honeypot: ${message.author.tag} banni de ${message.guild.name}`);
   } catch (error) { console.error("Échec ban honeypot:", error.message); }
 });
