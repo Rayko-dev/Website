@@ -16,6 +16,11 @@ const captchaChallenges = new Map();
 let NOTIFY_CHANNEL = loadConfig().notifyChannel || process.env.NOTIFY_CHANNEL_ID || "1333125256445038773";
 const SITE_URL = (process.env.SITE_URL || "https://raykowebsite.site").replace(/\/$/, "");
 const BOT_SECRET = process.env.BOT_SECRET || "";
+const GITHUB_REPO = "rayanefortnite100-dev/Website";
+const GITHUB_BRANCH = "master";
+const GITHUB_NOTIFY_CHANNEL_ID = "1584684341991182346";
+let githubPollBusy = false;
+
 
 function getMoney() { return loadConfig().money || 0; }
 function setMoney(v) { const c = loadConfig(); c.money = v; saveConfig(c); }
@@ -329,6 +334,58 @@ client.once("ready", async () => {
     });
     console.log("Commandes slash enregistrées.");
   } catch (e) { console.error("Erreur enregistrement commandes:", e.message); }
+
+  // Surveillance des pushs GitHub : le bot publie directement dans Discord, sans webhook.
+  const checkGitHubPushes = async () => {
+    if (githubPollBusy) return;
+    githubPollBusy = true;
+    try {
+      const response = await fetch("https://api.github.com/repos/" + GITHUB_REPO + "/commits?sha=" + GITHUB_BRANCH + "&per_page=20", {
+        headers: { "Accept": "application/vnd.github+json", "User-Agent": "RaykoStream-Discord-Bot" }
+      });
+      if (!response.ok) throw new Error("GitHub API " + response.status);
+      const commits = await response.json();
+      if (!Array.isArray(commits) || commits.length === 0) return;
+      const cfg = loadConfig();
+      const latestSha = commits[0].sha;
+      if (!cfg.lastGitHubCommitSha) {
+        cfg.lastGitHubCommitSha = latestSha;
+        saveConfig(cfg);
+        console.log("Surveillance GitHub initialisée sur", latestSha.slice(0, 7));
+        return;
+      }
+      if (cfg.lastGitHubCommitSha === latestSha) return;
+      const previousIndex = commits.findIndex(commit => commit.sha === cfg.lastGitHubCommitSha);
+      const newCommits = (previousIndex >= 0 ? commits.slice(0, previousIndex) : commits.slice(0, 1)).reverse();
+      const channel = await client.channels.fetch(GITHUB_NOTIFY_CHANNEL_ID);
+      if (!channel || !channel.isTextBased()) throw new Error("Salon Discord de notification introuvable ou non textuel");
+      for (const commit of newCommits) {
+        const message = (commit.commit?.message || "Nouvelle mise à jour").split("\n")[0].slice(0, 900);
+        const author = commit.commit?.author?.name || commit.author?.login || "Inconnu";
+        const embed = new EmbedBuilder()
+          .setColor(0x8b5cf6)
+          .setTitle("🚀 Mise à jour RaykoStream en cours")
+          .setDescription("Un nouveau push GitHub vient d'être détecté. Le site peut redémarrer ou être momentanément indisponible. Merci de patienter quelques instants ! 💜")
+          .addFields(
+            { name: "Commit", value: message, inline: false },
+            { name: "Auteur", value: author.slice(0, 200), inline: true },
+            { name: "GitHub", value: "[Voir le commit](" + commit.html_url + ")", inline: true }
+          )
+          .setFooter({ text: "RaykoStream • Déploiement automatique" })
+          .setTimestamp(new Date(commit.commit?.author?.date || Date.now()));
+        await channel.send({ embeds: [embed] });
+      }
+      cfg.lastGitHubCommitSha = latestSha;
+      saveConfig(cfg);
+      console.log(newCommits.length + " commit(s) GitHub notifié(s) sur Discord.");
+    } catch (error) {
+      console.error("Surveillance GitHub :", error.message);
+    } finally {
+      githubPollBusy = false;
+    }
+  };
+  setTimeout(checkGitHubPushes, 5000);
+  setInterval(checkGitHubPushes, 30000);
 
   setInterval(async () => {
     try {
