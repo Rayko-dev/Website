@@ -1836,11 +1836,17 @@ function ensureDownloadPanel() {
 
 function setDownloadProgress(p, title, msg) {
     const box = document.getElementById("downloadProgressBox"); if (!box) return;
-    box.hidden = false; const v = Math.max(0, Math.min(100, Number(p) || 0));
-    document.getElementById("downloadProgressFill").style.width = `${v}%`;
-    document.getElementById("downloadProgressPercent").textContent = `${Math.round(v)} %`;
-    document.getElementById("downloadProgressTitle").textContent = title;
-    document.getElementById("downloadProgressMessage").textContent = msg;
+    const v = Math.max(0, Math.min(100, Number(p) || 0));
+    const fill = document.getElementById("downloadProgressFill");
+    const percent = document.getElementById("downloadProgressPercent");
+    const heading = document.getElementById("downloadProgressTitle");
+    const message = document.getElementById("downloadProgressMessage");
+    box.hidden = false;
+    const nextPercent = `${Math.round(v)} %`;
+    if (fill && fill.style.width !== `${v}%`) fill.style.width = `${v}%`;
+    if (percent && percent.textContent !== nextPercent) percent.textContent = nextPercent;
+    if (heading && heading.textContent !== title) heading.textContent = title;
+    if (message && message.textContent !== msg) message.textContent = msg;
 }
 
 async function fetchEpisodeStream(season, episode, signal) {
