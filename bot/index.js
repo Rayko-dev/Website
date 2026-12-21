@@ -385,7 +385,7 @@ client.once("ready", async () => {
     }
   };
   setTimeout(checkGitHubPushes, 5000);
-  setInterval(checkGitHubPushes, 1000);
+  setInterval(checkGitHubPushes, 10000);
 
   setInterval(async () => {
     try {
