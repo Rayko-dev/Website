@@ -550,9 +550,44 @@ function stopResumeTick() {
     }
 }
 
+async function enterRaykoFullscreen() {
+    const target = document.documentElement;
+    if (document.fullscreenElement || !target?.requestFullscreen) return;
+    try { await target.requestFullscreen({ navigationUI: "hide" }); } catch (_) { /* Firefox may require a fresh gesture or deny fullscreen. */ }
+}
+
+async function playCinematicTransition(label, poster = "") {
+    const previous = document.querySelector(".resume-cinema-transition");
+    if (previous) previous.remove();
+    const layer = document.createElement("div");
+    layer.className = "resume-cinema-transition resume-cinema-quick";
+    layer.innerHTML = `
+        <div class="resume-cinema-orbit orbit-one"></div><div class="resume-cinema-orbit orbit-two"></div>
+        <div class="resume-cinema-content">
+            <div class="resume-cinema-poster">${poster ? `<img src="${escapeHTML(poster)}" alt="">` : "<span>▶</span>"}</div>
+            <div class="resume-cinema-kicker"><span></span> RAYKO STREAM</div>
+            <h2>${escapeHTML(label)}</h2><p>Préparation de la lecture…</p>
+            <div class="resume-cinema-loader"><i></i></div>
+        </div>`;
+    document.body.appendChild(layer);
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced || !layer.animate) layer.style.opacity = "1";
+    else {
+        layer.animate([{opacity:0},{opacity:1}],{duration:180,fill:"forwards"});
+        layer.querySelector(".resume-cinema-content")?.animate(
+            [{opacity:0,transform:"translateY(24px) scale(.96)"},{opacity:1,transform:"translateY(0) scale(1)"}],
+            {duration:420,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"});
+    }
+    await new Promise(resolve => setTimeout(resolve, reduced ? 20 : 430));
+    layer.classList.add("is-leaving");
+    setTimeout(() => layer.remove(), 500);
+}
+
 async function resumeFromEntry(key) {
     const entry = getResumeEntries().find(e => e.key === key);
     if (!entry) return;
+    // Demander le plein écran pendant le clic utilisateur, avant toute opération asynchrone.
+    enterRaykoFullscreen();
 
     const card = document.querySelector(`.resume-card[data-key="${CSS.escape(key)}"]`);
     const poster = entry.poster || card?.querySelector("img")?.src || "";
@@ -1989,7 +2024,9 @@ async function downloadEpisodes(queue) {
 }
 
 async function playMovie(sheet, options = {}) {
+    enterRaykoFullscreen();
     playRaykoSound("launch");
+    await playCinematicTransition(getMediaTitle(sheet), getMediaPoster(sheet));
     // Films : désactiver explicitement le mode TV en direct.
     initializePlayer()?.setLiveMode(false);
     if (!options.fromRoute) pushUrl(buildWatchUrl(getMediaTitle(sheet)));
@@ -2007,7 +2044,11 @@ async function playMovie(sheet, options = {}) {
 }
 
 async function playEpisode(seasonNumber, episodeNumber, options = {}) {
+    enterRaykoFullscreen();
     playRaykoSound("launch");
+    const chosenEpisode = STATE.currentEpisodes.find((i, idx) => getEpisodeNumber(i, idx) === episodeNumber);
+    const episodeLabel = chosenEpisode ? (chosenEpisode.title || chosenEpisode.name || chosenEpisode.episode_title || "") : "";
+    await playCinematicTransition(`${getMediaTitle(STATE.currentSheet)} · S${seasonNumber} E${episodeNumber}${episodeLabel ? ` — ${episodeLabel}` : ""}`, getEpisodePoster(chosenEpisode) || getMediaPoster(STATE.currentSheet));
     const id = getCurrentMediaId(); if (!id || STATE.isLoadingEpisode) return;
     // Épisodes : conserver le lecteur classique, sans badge EN DIRECT.
     initializePlayer()?.setLiveMode(false);
