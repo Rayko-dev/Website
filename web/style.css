@@ -927,3 +927,23 @@ button:active, .account-button:active { transform: scale(.97); }
 @media(prefers-reduced-motion:reduce) {
  .resume-cinema-transition::before,.resume-cinema-poster,.resume-cinema-kicker span,.resume-cinema-loader i,.resume-cinema-orbit { animation:none!important; }
 }
+
+.rayko-graphics-section{margin:20px 0 4px;padding:16px;border:1px solid rgba(168,85,247,.22);border-radius:14px;background:linear-gradient(135deg,rgba(168,85,247,.10),rgba(34,211,238,.035))}
+.rayko-graphics-heading h3{margin:5px 0;font-size:17px}
+.rayko-graphics-heading p,.rayko-graphics-description{margin:4px 0 12px;color:var(--muted,#aaa);font-size:12px;line-height:1.5}
+.rayko-graphics-field{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:700}
+.rayko-graphics-field select{min-width:145px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:#211b30;color:#fff;font:inherit}
+.rayko-graphics-description{margin:10px 0 0;color:#d8b4fe}
+#homeNav,#catalogNav,#liveNav{position:relative;overflow:hidden;transition:color .25s ease,background .25s ease,transform .25s ease}
+#homeNav:active,#catalogNav:active,#liveNav:active{transform:scale(.94)}
+.nav-link::after{content:"";position:absolute;left:50%;right:50%;bottom:2px;height:2px;border-radius:4px;background:linear-gradient(90deg,#a855f7,#22d3ee);transition:left .28s ease,right .28s ease}
+.nav-link:hover::after,.nav-link.active::after{left:12%;right:12%}
+.anime-card,.movie-card,.episode-card,.media-card,.live-channel-card,.channel-card,.live-card,.filter-btn{transform-origin:center;transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .28s ease,box-shadow .28s ease,border-color .28s ease}
+.graphics-potato *,.graphics-potato *::before,.graphics-potato *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.graphics-potato .anime-card,.graphics-potato .movie-card,.graphics-potato .episode-card,.graphics-potato .media-card{box-shadow:none!important}
+.graphics-low .resume-cinema-transition::before,.graphics-low .resume-cinema-orbit{animation-duration:28s!important}
+.graphics-low .anime-card,.graphics-low .movie-card,.graphics-low .episode-card,.graphics-low .media-card{box-shadow:0 3px 12px rgba(0,0,0,.18)!important}
+.graphics-balanced .anime-card,.graphics-balanced .movie-card,.graphics-balanced .episode-card,.graphics-balanced .media-card{transition-duration:.22s}
+.graphics-high .anime-card:hover,.graphics-high .movie-card:hover,.graphics-high .episode-card:hover,.graphics-high .media-card:hover,.graphics-ultra .anime-card:hover,.graphics-ultra .movie-card:hover,.graphics-ultra .episode-card:hover,.graphics-ultra .media-card:hover{box-shadow:0 16px 42px rgba(168,85,247,.24)}
+.graphics-ultra .anime-card,.graphics-ultra .movie-card,.graphics-ultra .episode-card,.graphics-ultra .media-card{transition-duration:.42s}
+.graphics-ultra .resume-cinema-transition::before{animation-duration:6s}
