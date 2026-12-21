@@ -333,6 +333,39 @@
         .auth-submit:hover { filter: brightness(1.1); }
         .auth-error { color: var(--destructive,#ef4444); font-size: 13px; margin-top: 8px; min-height: 18px; text-align: center; }
 
+
+        /* Authentification premium RaykoStream */
+        .modal-overlay:has(.auth-modal){padding:22px;background:rgba(3,2,9,.82);backdrop-filter:blur(16px) saturate(130%)}
+        .auth-modal{isolation:isolate;overflow:hidden;width:min(100%,470px);max-width:470px;padding:34px;border-radius:25px;border:1px solid rgba(192,132,252,.28);background:linear-gradient(145deg,rgba(30,22,47,.98),rgba(12,10,20,.99) 62%);box-shadow:0 35px 110px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.025) inset,0 0 70px rgba(126,34,206,.13);animation:authModalIn .55s cubic-bezier(.16,1,.3,1) both}
+        .auth-modal:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 12% 0%,rgba(168,85,247,.19),transparent 42%),radial-gradient(ellipse at 100% 100%,rgba(34,211,238,.09),transparent 38%);pointer-events:none}
+        .auth-ambient{position:absolute;z-index:-1;width:190px;height:190px;border-radius:50%;filter:blur(55px);opacity:.2;pointer-events:none;animation:authFloat 8s ease-in-out infinite alternate}
+        .auth-ambient-one{top:-110px;right:-65px;background:#a855f7}.auth-ambient-two{bottom:-130px;left:-80px;background:#0891b2;animation-delay:-4s}
+        .auth-brand{display:flex;align-items:center;gap:15px;margin:0 0 25px;padding-right:24px}
+        .auth-brand-mark{flex:0 0 58px;width:58px;height:58px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,rgba(168,85,247,.22),rgba(34,211,238,.08));border:1px solid rgba(216,180,254,.25);box-shadow:0 8px 28px rgba(0,0,0,.25),0 0 22px rgba(168,85,247,.12);animation:authMarkIn .7s .12s both}
+        .auth-brand-mark img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(168,85,247,.35))}
+        .auth-overline{display:block;margin-bottom:6px;color:#c4a0f4;font-size:9px;font-weight:900;letter-spacing:.19em}
+        .auth-brand h2{margin:0;color:#fff;font-size:clamp(21px,5vw,27px);font-weight:850;letter-spacing:-.045em;line-height:1.15}
+        .auth-brand h2 span{color:#c084fc;text-shadow:0 0 20px rgba(192,132,252,.45)}
+        .auth-brand p{margin:7px 0 0;color:#a79ab8;font-size:12px}
+        .auth-modal .auth-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0 0 23px;padding:5px;border:1px solid rgba(192,132,252,.13);border-radius:13px;background:rgba(5,4,12,.48)}
+        .auth-modal .auth-tab{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;padding:10px;border:1px solid transparent;border-radius:9px;color:#958ba5;font-size:13px;font-weight:750}
+        .auth-modal .auth-tab.active{color:#fff;border-color:rgba(192,132,252,.22);background:linear-gradient(135deg,rgba(168,85,247,.26),rgba(126,34,206,.13));box-shadow:0 5px 16px rgba(0,0,0,.2),0 0 18px rgba(168,85,247,.08)}
+        .auth-tab-icon{color:#c084fc;font-size:15px}
+        .auth-modal .auth-panel{display:none}.auth-modal .auth-panel.active{display:block;animation:authPanelIn .35s cubic-bezier(.16,1,.3,1) both}
+        .auth-modal .form-group{margin-bottom:17px}.auth-modal .form-group label{margin:0 0 8px 2px;color:#d4c9e2;font-size:12px;font-weight:700;letter-spacing:.02em}
+        .auth-input-wrap{display:flex;align-items:center;gap:10px;min-height:49px;padding:0 13px;border:1px solid rgba(192,132,252,.17);border-radius:12px;background:rgba(4,3,10,.5);transition:border-color .25s,box-shadow .25s,background .25s,transform .25s}
+        .auth-input-wrap>span{color:#a78bfa;font-size:17px}.auth-input-wrap:focus-within{border-color:#a855f7;background:rgba(15,9,27,.9);box-shadow:0 0 0 3px rgba(168,85,247,.12),0 0 25px rgba(168,85,247,.1);transform:translateY(-1px)}
+        .auth-modal .form-group input{min-width:0;width:100%;padding:13px 0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#fff;font-size:14px}
+        .auth-modal .form-group input::placeholder{color:#6f647e}.auth-modal .form-group input:focus{box-shadow:none!important}
+        .auth-modal .auth-submit{display:flex;justify-content:center;align-items:center;gap:14px;min-height:49px;margin-top:8px;padding:13px 17px;border-radius:12px;background:linear-gradient(110deg,#9333ea,#7c3aed 48%,#6d28d9);box-shadow:0 9px 24px rgba(126,34,206,.25),0 1px 0 rgba(255,255,255,.18) inset;font-size:14px;letter-spacing:.01em;transition:transform .25s,filter .25s,box-shadow .25s}
+        .auth-modal .auth-submit b{font-size:19px;font-weight:500;transition:transform .25s}.auth-modal .auth-submit:hover{filter:brightness(1.13);transform:translateY(-2px);box-shadow:0 13px 30px rgba(126,34,206,.38),0 0 24px rgba(168,85,247,.15)}.auth-modal .auth-submit:hover b{transform:translateX(4px)}.auth-modal .auth-submit:active{transform:scale(.985)}
+        .auth-modal .auth-error{min-height:18px;margin:12px 0 0;color:#fda4af;font-size:12px}.auth-modal .modal-close{top:17px;right:17px;z-index:3;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);transition:transform .2s,background .2s}.auth-modal .modal-close:hover{transform:rotate(90deg);background:rgba(255,255,255,.12)}
+        @keyframes authModalIn{from{opacity:0;transform:translateY(25px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+        @keyframes authPanelIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+        @keyframes authFloat{to{transform:translate(28px,24px) scale(1.18);opacity:.32}}
+        @keyframes authMarkIn{from{opacity:0;transform:scale(.7) rotate(-12deg)}to{opacity:1;transform:none}}
+        @media(max-width:520px){.auth-modal{padding:26px 21px;border-radius:21px}.auth-brand{gap:11px}.auth-brand-mark{width:49px;height:49px;flex-basis:49px}.auth-brand-mark img{width:36px;height:36px}}
+        @media(prefers-reduced-motion:reduce){.auth-modal,.auth-ambient,.auth-brand-mark,.auth-modal .auth-panel.active{animation:none!important}.auth-input-wrap,.auth-submit,.auth-tab{transition:none!important}}
         .payment-modal { text-align: center; max-width: 360px; }
         .payment-modal h3 { margin-bottom: 8px; }
         .payment-modal p { color: var(--text-soft); margin-bottom: 16px; }
