@@ -554,41 +554,67 @@ async function resumeFromEntry(key) {
     const entry = getResumeEntries().find(e => e.key === key);
     if (!entry) return;
 
-    pushUrl(buildResumeUrl(entry.title, entry.season, entry.episode));
-
-    let media = findMediaBySlug(entry.slug);
-
-    if (!media) {
-        await searchMedia(entry.title, { fromRoute: true });
-        media = findMediaBySlug(entry.slug);
+    const card = document.querySelector(`.resume-card[data-key="${CSS.escape(key)}"]`);
+    const poster = entry.poster || card?.querySelector("img")?.src || "";
+    const transition = document.createElement("div");
+    transition.className = "resume-cinema-transition";
+    transition.innerHTML = `
+        <div class="resume-cinema-orbit orbit-one"></div>
+        <div class="resume-cinema-orbit orbit-two"></div>
+        <div class="resume-cinema-content">
+            <div class="resume-cinema-poster">${poster ? `<img src="${escapeHTML(poster)}" alt="">` : "<span>▶</span>"}</div>
+            <div class="resume-cinema-kicker"><span></span> REPRISE DE LECTURE</div>
+            <h2>${escapeHTML(entry.title || "Lecture")}</h2>
+            <p>${entry.episode ? `Saison ${entry.season} · Épisode ${entry.episode}` : "Film"} · ${formatTime(entry.currentTime || 0)}</p>
+            <div class="resume-cinema-loader"><i></i></div>
+        </div>`;
+    document.body.appendChild(transition);
+    playRaykoSound("launch");
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!reducedMotion && transition.animate) {
+        transition.animate([{opacity:0},{opacity:1}],{duration:260,easing:"ease-out",fill:"forwards"});
+        transition.querySelector(".resume-cinema-content")?.animate(
+            [{opacity:0,transform:"translateY(35px) scale(.92)"},{opacity:1,transform:"translateY(0) scale(1)"}],
+            {duration:620,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"}
+        );
     }
+    await new Promise(resolve => setTimeout(resolve, reducedMotion ? 80 : 720));
 
-    if (!media) {
-        setMessage("Contenu introuvable.");
-        return;
-    }
-
-    await openMedia(media, { fromRoute: true });
-
-    const trySeek = (attempt = 0) => {
-        const player = STATE.player;
-        if (!player) return;
-
-        if (player.readyState() >= 1) {
-            player.currentTime(entry.currentTime);
-            player.play().catch(() => {});
-        } else if (attempt < 30) {
-            setTimeout(() => trySeek(attempt + 1), 300);
+    try {
+        pushUrl(buildResumeUrl(entry.title, entry.season, entry.episode));
+        let media = findMediaBySlug(entry.slug);
+        if (!media) {
+            await searchMedia(entry.title, { fromRoute: true });
+            media = findMediaBySlug(entry.slug);
         }
-    };
+        if (!media) {
+            setMessage("Contenu introuvable.");
+            return;
+        }
 
-    if (entry.episode) {
-        await loadSeason(entry.season);
-        await playEpisode(entry.season, entry.episode, { fromRoute: true });
-        setTimeout(() => trySeek(), 500);
-    } else {
-        await playMovie(STATE.currentSheet, { fromRoute: true });
-        setTimeout(() => trySeek(), 500);
+        await openMedia(media, { fromRoute: true });
+        const trySeek = (attempt = 0) => {
+            const player = STATE.player;
+            if (!player) return;
+            if (player.readyState() >= 1) {
+                player.currentTime(entry.currentTime);
+                player.play().catch(() => {});
+            } else if (attempt < 30) {
+                setTimeout(() => trySeek(attempt + 1), 300);
+            }
+        };
+
+        if (entry.episode) {
+            await loadSeason(entry.season);
+            await playEpisode(entry.season, entry.episode, { fromRoute: true });
+            setTimeout(() => trySeek(), 500);
+        } else {
+            await playMovie(STATE.currentSheet, { fromRoute: true });
+            setTimeout(() => trySeek(), 500);
+        }
+    } finally {
+        transition.classList.add("is-leaving");
+        setTimeout(() => transition.remove(), 520);
     }
 }
 
