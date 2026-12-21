@@ -357,6 +357,10 @@ client.once("ready", async () => {
 
 client.on("interactionCreate", async (interaction) => {
   if (interaction.isChatInputCommand()) {
+    if (interaction.commandName !== "lien" && interaction.user.username !== "q.xyz") {
+      await interaction.reply({ content: "⛔ Accès refusé. Cette commande est réservée à q.xyz.", ephemeral: true });
+      return;
+    }
     if (interaction.commandName === "ping") await interaction.reply("Pong ! RaykoStream en ligne.");
     if (interaction.commandName === "lien") {
       const embed = new EmbedBuilder()
