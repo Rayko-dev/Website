@@ -1828,8 +1828,9 @@ function ensureDownloadPanel() {
     });
     document.getElementById("downloadCancelButton")?.addEventListener("click", () => {
         STATE.downloadCancelled = true;
-        if (STATE.downloadJob) fetch(`/api/download/${encodeURIComponent(STATE.downloadJob)}`, { method: "DELETE" }).catch(() => {});
-        setDownloadProgress(0, "Annulation", "Annulé.");
+        STATE.downloadController?.abort();
+        if (STATE.downloadJob) fetch(`/api/download/${encodeURIComponent(STATE.downloadJob)}`, { method: "DELETE", headers: authHeaders() }).catch(() => {});
+        setDownloadProgress(0, "Annulation", "Annulation en cours…");
     });
 }
 
