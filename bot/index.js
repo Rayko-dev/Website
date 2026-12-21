@@ -120,8 +120,24 @@ async function createRaykoServer(interaction) {
   }
   const linkChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "🔗・liens-raykostream");
   if (linkChannel && linkChannel.topic !== "Site officiel : " + SITE_URL) await linkChannel.setTopic("Site officiel : " + SITE_URL);
+  const welcomeChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "👋・bienvenue");
+  const siteEmbed = new EmbedBuilder()
+    .setColor(0x8b5cf6)
+    .setTitle("💜 Bienvenue sur RaykoStream")
+    .setDescription("Retrouve le site officiel, découvre les nouveautés et échange avec la communauté !")
+    .addFields({ name: "🌐 Site officiel", value: SITE_URL })
+    .setFooter({ text: "RaykoStream • La communauté" });
+  const siteRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setLabel("Regarder RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
+  );
+  for (const ch of [welcomeChannel, linkChannel]) {
+    if (!ch) continue;
+    const recent = await ch.messages.fetch({ limit: 10 }).catch(() => null);
+    const alreadyPosted = recent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "💜 Bienvenue sur RaykoStream"));
+    if (!alreadyPosted) await ch.send({ embeds: [siteEmbed], components: [siteRow] });
+  }
 
-  return { roles: Object.keys(roleMap).length, channels: 17 };
+  return { roles: Object.keys(roleMap).length, channels: 14 };
 }
 
 client.once("ready", async () => {
