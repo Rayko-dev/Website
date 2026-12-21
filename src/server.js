@@ -654,7 +654,10 @@ const server = http.createServer(async (req, res) => {
       if (!isAdmin(req, currentUser(req))) return send(res, 403, { error: "Accès refusé." });
       return send(res, 200, { activity: activity.slice(-200) });
     }
-    return send(res, 405, { error:   if (req.method === "POST" && pathname === "/api/download") {
+    return send(res, 405, { error: "Méthode non autorisée." });
+  }
+
+  if (req.method === "POST" && pathname === "/api/download") {
     const user = currentUser(req);
     if (!user) return send(res, 401, { error: "Connecte-toi pour télécharger." });
     try {
@@ -707,9 +710,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     return send(res, 405, { error: "Méthode non autorisée." });
-  }
-
-"Méthode non autorisée." });
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") {
