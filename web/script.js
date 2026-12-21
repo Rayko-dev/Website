@@ -2,7 +2,50 @@
    RAYKO STREAM — SCRIPT PRINCIPAL
    ========================================================= */
 
+
 "use strict";
+
+/* Sons d'interface RaykoStream : effets synthétiques légers, sans fichiers externes. */
+let raykoAudioContext = null;
+let raykoLastHoverSound = 0;
+function playRaykoSound(kind = "click") {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        raykoAudioContext ||= new AudioCtx();
+        const ctx = raykoAudioContext;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        const presets = {
+            hover: [{ f: 660, d: .045, v: .022, type: "sine" }],
+            click: [{ f: 520, d: .055, v: .03, type: "sine" }, { f: 780, d: .045, v: .016, type: "sine", at: .035 }],
+            launch: [{ f: 392, d: .12, v: .032, type: "sine" }, { f: 523.25, d: .16, v: .027, type: "sine", at: .08 }, { f: 783.99, d: .22, v: .022, type: "triangle", at: .16 }]
+        };
+        (presets[kind] || presets.click).forEach(tone => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain();
+            const start = now + (tone.at || 0);
+            osc.type = tone.type;
+            osc.frequency.setValueAtTime(tone.f, start);
+            gain.gain.setValueAtTime(.0001, start);
+            gain.gain.exponentialRampToValueAtTime(tone.v, start + .012);
+            gain.gain.exponentialRampToValueAtTime(.0001, start + tone.d);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(start); osc.stop(start + tone.d + .02);
+        });
+    } catch {}
+}
+document.addEventListener("pointerover", e => {
+    const card = e.target.closest?.(".anime-card, .movie-card, .episode-card, .media-card");
+    if (!card || card.contains(e.relatedTarget)) return;
+    const now = Date.now();
+    if (now - raykoLastHoverSound < 100) return;
+    raykoLastHoverSound = now;
+    playRaykoSound("hover");
+});
+document.addEventListener("click", e => {
+    if (e.target.closest?.("button, a, [role='button']")) playRaykoSound("click");
+}, true);
+
 
 // F11 plein ecran (navigateur; l'app RaykoStream gere deja F11 nativement)
 document.addEventListener("keydown", function (e) {
@@ -1832,6 +1875,7 @@ async function downloadEpisodes(queue) {
 }
 
 async function playMovie(sheet, options = {}) {
+    playRaykoSound("launch");
     // Films : désactiver explicitement le mode TV en direct.
     initializePlayer()?.setLiveMode(false);
     if (!options.fromRoute) pushUrl(buildWatchUrl(getMediaTitle(sheet)));
@@ -1849,6 +1893,7 @@ async function playMovie(sheet, options = {}) {
 }
 
 async function playEpisode(seasonNumber, episodeNumber, options = {}) {
+    playRaykoSound("launch");
     const id = getCurrentMediaId(); if (!id || STATE.isLoadingEpisode) return;
     // Épisodes : conserver le lecteur classique, sans badge EN DIRECT.
     initializePlayer()?.setLiveMode(false);
