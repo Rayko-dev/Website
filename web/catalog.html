@@ -329,237 +329,43 @@
         .ban-ip-list { max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:var(--bg); }
         code { background:rgba(255,255,255,0.05);padding:1px 4px;border-radius:3px;font-size:11px;font-family:monospace; }
 
-        /* Auth modal — correctif partagé catalogue / direct */
-        body[data-page="catalog"] #authModal.modal-overlay,
-        body[data-page="direct"] #authModal.modal-overlay {
-            z-index: 3000;
-            padding: 24px;
-            overflow-y: auto;
-            box-sizing: border-box;
-        }
-        body[data-page="catalog"] #authModal .modal.auth-modal,
-        body[data-page="direct"] #authModal .modal.auth-modal {
-            position: relative;
-            display: block;
-            isolation: isolate;
-            width: min(470px, 100%);
-            max-width: 470px;
-            max-height: calc(100dvh - 48px);
-            overflow-x: hidden;
-            overflow-y: auto;
-            box-sizing: border-box;
-            padding: 30px;
-            margin: auto;
-            border: 1px solid var(--border-strong, rgba(168,85,247,.35));
-            border-radius: 20px;
-            background: #11101a;
-            color: #f5f0fa;
-            box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 35px rgba(168,85,247,.16);
-        }
-        body[data-page="catalog"] #authModal .auth-brand,
-        body[data-page="direct"] #authModal .auth-brand {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            min-width: 0;
-            margin: 0 0 22px;
-            padding-right: 28px;
-        }
-        body[data-page="catalog"] #authModal .auth-brand > div:last-child,
-        body[data-page="direct"] #authModal .auth-brand > div:last-child { min-width: 0; }
-        body[data-page="catalog"] #authModal .auth-brand-mark,
-        body[data-page="direct"] #authModal .auth-brand-mark {
-            flex: 0 0 58px;
-            width: 58px;
-            height: 58px;
-            min-width: 58px;
-            display: grid;
-            place-items: center;
-            overflow: hidden;
-            border-radius: 16px;
-        }
-        body[data-page="catalog"] #authModal .auth-brand-mark img,
-        body[data-page="direct"] #authModal .auth-brand-mark img {
-            display: block;
-            width: 42px;
-            height: 42px;
-            max-width: 42px;
-            max-height: 42px;
-            object-fit: contain;
-        }
-        body[data-page="catalog"] #authModal .auth-brand h2,
-        body[data-page="direct"] #authModal .auth-brand h2 {
-            margin: 2px 0 5px;
-            font-size: clamp(20px, 4vw, 27px);
-            line-height: 1.2;
-        }
-        body[data-page="catalog"] #authModal .auth-brand p,
-        body[data-page="direct"] #authModal .auth-brand p {
-            margin: 0;
-            color: var(--text-soft, #c4bbd0);
-            font-size: 12px;
-            line-height: 1.5;
-        }
-        body[data-page="catalog"] #authModal .auth-mode-label,
-        body[data-page="direct"] #authModal .auth-mode-label {
-            margin: 0 0 12px;
-            color: var(--purple-light, #c084fc);
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 2px;
-        }
-        body[data-page="catalog"] #authModal .auth-panels,
-        body[data-page="direct"] #authModal .auth-panels,
-        body[data-page="catalog"] #authModal .auth-panel,
-        body[data-page="direct"] #authModal .auth-panel,
-        body[data-page="catalog"] #authModal form,
-        body[data-page="direct"] #authModal form { width: 100%; min-width: 0; }
-        body[data-page="catalog"] #authModal .auth-panel:not(.active),
-        body[data-page="direct"] #authModal .auth-panel:not(.active) { display: none !important; }
-        body[data-page="catalog"] #authModal .auth-panel.active,
-        body[data-page="direct"] #authModal .auth-panel.active { display: block; }
-        body[data-page="catalog"] #authModal .form-group,
-        body[data-page="direct"] #authModal .form-group { margin: 0 0 15px; min-width: 0; }
-        body[data-page="catalog"] #authModal .form-group label,
-        body[data-page="direct"] #authModal .form-group label {
-            display: block;
-            margin: 0 0 7px;
-            color: var(--text-soft, #c4bbd0);
-            font-size: 12px;
-            font-weight: 700;
-        }
-        body[data-page="catalog"] #authModal .auth-input-wrap,
-        body[data-page="direct"] #authModal .auth-input-wrap {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            min-width: 0;
-            min-height: 48px;
-            padding: 0 13px;
-            border: 1px solid var(--border, rgba(192,132,252,.18));
-            border-radius: 9px;
-            background: #0d0b14;
-            box-sizing: border-box;
-            transition: border-color .2s, box-shadow .2s;
-        }
-        body[data-page="catalog"] #authModal .auth-input-wrap:focus-within,
-        body[data-page="direct"] #authModal .auth-input-wrap:focus-within {
-            border-color: var(--purple, #a855f7);
-            box-shadow: 0 0 0 3px rgba(168,85,247,.15);
-        }
-        body[data-page="catalog"] #authModal .auth-input-wrap > span,
-        body[data-page="direct"] #authModal .auth-input-wrap > span {
-            flex: 0 0 auto;
-            color: var(--purple-light, #c084fc);
-            font-size: 16px;
-        }
-        body[data-page="catalog"] #authModal .auth-input-wrap input,
-        body[data-page="direct"] #authModal .auth-input-wrap input {
-            display: block;
-            flex: 1 1 auto;
-            width: 100%;
-            min-width: 0;
-            max-width: 100%;
-            height: 44px;
-            padding: 0;
-            border: 0;
-            outline: 0;
-            background: transparent;
-            color: #fff;
-            box-shadow: none;
-            font: inherit;
-            font-size: 14px;
-        }
-        body[data-page="catalog"] #authModal .auth-input-wrap input:focus,
-        body[data-page="direct"] #authModal .auth-input-wrap input:focus { outline: 0; box-shadow: none; }
-        body[data-page="catalog"] #authModal .auth-submit,
-        body[data-page="direct"] #authModal .auth-submit {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            width: 100%;
-            min-height: 48px;
-            margin-top: 8px;
-            padding: 0 16px;
-            border: 0;
-            border-radius: 9px;
-            background: linear-gradient(135deg, #a855f7, #7e22ce);
-            color: #fff;
-            font-size: 14px;
-            font-weight: 800;
-            cursor: pointer;
-            box-sizing: border-box;
-        }
-        body[data-page="catalog"] #authModal .auth-error,
-        body[data-page="direct"] #authModal .auth-error {
-            min-height: 18px;
-            margin: 8px 0;
-            color: #fb7185;
-            font-size: 12px;
-            text-align: center;
-        }
-        body[data-page="catalog"] #authModal .auth-switch,
-        body[data-page="direct"] #authModal .auth-switch {
-            margin: 8px 0 0;
-            color: var(--text-soft, #c4bbd0);
-            font-size: 12px;
-            text-align: center;
-        }
-        body[data-page="catalog"] #authModal .auth-switch button,
-        body[data-page="direct"] #authModal .auth-switch button {
-            padding: 0;
-            border: 0;
-            background: transparent;
-            color: var(--purple-light, #c084fc);
-            font: inherit;
-            font-weight: 800;
-            cursor: pointer;
-        }
-        body[data-page="catalog"] #authModal .modal-close,
-        body[data-page="direct"] #authModal .modal-close {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            display: grid;
-            place-items: center;
-            width: 34px;
-            height: 34px;
-            padding: 0;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            background: rgba(255,255,255,.04);
-            color: var(--text-soft);
-            font-size: 16px;
-            cursor: pointer;
-        }
-        @media (max-width: 520px) {
-            body[data-page="catalog"] #authModal.modal-overlay,
-            body[data-page="direct"] #authModal.modal-overlay { padding: 14px; }
-            body[data-page="catalog"] #authModal .modal.auth-modal,
-            body[data-page="direct"] #authModal .modal.auth-modal {
-                width: 100%;
-                max-width: 470px;
-                max-height: calc(100dvh - 28px);
-                padding: 24px 18px;
-            }
-            body[data-page="catalog"] #authModal .auth-brand,
-            body[data-page="direct"] #authModal .auth-brand { gap: 10px; }
-            body[data-page="catalog"] #authModal .auth-brand-mark,
-            body[data-page="direct"] #authModal .auth-brand-mark {
-                flex-basis: 48px;
-                width: 48px;
-                height: 48px;
-                min-width: 48px;
-            }
-            body[data-page="catalog"] #authModal .auth-brand-mark img,
-            body[data-page="direct"] #authModal .auth-brand-mark img {
-                width: 35px;
-                height: 35px;
-            }
-        }
-
+        /* Authentification premium RaykoStream */
+        .modal-overlay:has(.auth-modal){padding:22px;background:rgba(3,2,9,.82);backdrop-filter:blur(16px) saturate(130%)}
+        .auth-modal{isolation:isolate;overflow:hidden;width:min(100%,470px);max-width:470px;padding:34px;border-radius:25px;border:1px solid rgba(192,132,252,.28);background:linear-gradient(145deg,rgba(30,22,47,.98),rgba(12,10,20,.99) 62%);box-shadow:0 35px 110px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.025) inset,0 0 70px rgba(126,34,206,.13);animation:authModalIn .55s cubic-bezier(.16,1,.3,1) both}
+        .auth-modal:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 12% 0%,rgba(168,85,247,.19),transparent 42%),radial-gradient(ellipse at 100% 100%,rgba(34,211,238,.09),transparent 38%);pointer-events:none}
+        .auth-ambient{position:absolute;z-index:-1;width:190px;height:190px;border-radius:50%;filter:blur(55px);opacity:.2;pointer-events:none;animation:authFloat 8s ease-in-out infinite alternate}
+        .auth-ambient-one{top:-110px;right:-65px;background:#a855f7}.auth-ambient-two{bottom:-130px;left:-80px;background:#0891b2;animation-delay:-4s}
+        .auth-brand{display:flex;align-items:center;gap:15px;margin:0 0 25px;padding-right:24px}
+        .auth-brand-mark{flex:0 0 58px;width:58px;height:58px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,rgba(168,85,247,.22),rgba(34,211,238,.08));border:1px solid rgba(216,180,254,.25);box-shadow:0 8px 28px rgba(0,0,0,.25),0 0 22px rgba(168,85,247,.12);animation:authMarkIn .7s .12s both}
+        .auth-brand-mark img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(168,85,247,.35))}
+        .auth-overline{display:block;margin-bottom:6px;color:#c4a0f4;font-size:9px;font-weight:900;letter-spacing:.19em}
+        .auth-brand h2{margin:0;color:#fff;font-size:clamp(21px,5vw,27px);font-weight:850;letter-spacing:-.045em;line-height:1.15}
+        .auth-brand h2 span{color:#c084fc;text-shadow:0 0 20px rgba(192,132,252,.45)}
+        .auth-brand p{margin:7px 0 0;color:#a79ab8;font-size:12px}
+.auth-mode-label{margin:0 0 17px;color:#c4a0f4;font-size:10px;font-weight:900;letter-spacing:.2em}
+        .auth-switch{margin:20px 0 0;text-align:center;color:#a79ab8;font-size:12px}
+        .auth-switch button{display:inline;padding:0;border:0;background:none;color:#d8b4fe;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .2s,text-shadow .2s}
+        .auth-switch button:hover{color:#fff;text-shadow:0 0 14px rgba(192,132,252,.65)}
+        .auth-modal .auth-panel.active{animation:authPanelIn .35s cubic-bezier(.16,1,.3,1) both}
+        .auth-modal .auth-panel:not(.active){display:none}
+        .auth-modal .auth-input-wrap input{flex:1;min-width:0;max-width:100%;box-sizing:border-box}
+        .auth-modal .form-group{min-width:0}
+        .auth-modal form{width:100%;min-width:0}
+        .auth-modal .auth-panel{display:none}.auth-modal .auth-panel.active{display:block;animation:authPanelIn .35s cubic-bezier(.16,1,.3,1) both}
+        .auth-modal .form-group{margin-bottom:17px}.auth-modal .form-group label{margin:0 0 8px 2px;color:#d4c9e2;font-size:12px;font-weight:700;letter-spacing:.02em}
+        .auth-input-wrap{display:flex;align-items:center;gap:10px;min-height:49px;padding:0 13px;border:1px solid rgba(192,132,252,.17);border-radius:12px;background:rgba(4,3,10,.5);transition:border-color .25s,box-shadow .25s,background .25s,transform .25s}
+        .auth-input-wrap>span{color:#a78bfa;font-size:17px}.auth-input-wrap:focus-within{border-color:#a855f7;background:rgba(15,9,27,.9);box-shadow:0 0 0 3px rgba(168,85,247,.12),0 0 25px rgba(168,85,247,.1);transform:translateY(-1px)}
+        .auth-modal .form-group input{min-width:0;width:100%;padding:13px 0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#fff;font-size:14px}
+        .auth-modal .form-group input::placeholder{color:#6f647e}.auth-modal .form-group input:focus{box-shadow:none!important}
+        .auth-modal .auth-submit{display:flex;justify-content:center;align-items:center;gap:14px;min-height:49px;margin-top:8px;padding:13px 17px;border-radius:12px;background:linear-gradient(110deg,#9333ea,#7c3aed 48%,#6d28d9);box-shadow:0 9px 24px rgba(126,34,206,.25),0 1px 0 rgba(255,255,255,.18) inset;font-size:14px;letter-spacing:.01em;transition:transform .25s,filter .25s,box-shadow .25s}
+        .auth-modal .auth-submit b{font-size:19px;font-weight:500;transition:transform .25s}.auth-modal .auth-submit:hover{filter:brightness(1.13);transform:translateY(-2px);box-shadow:0 13px 30px rgba(126,34,206,.38),0 0 24px rgba(168,85,247,.15)}.auth-modal .auth-submit:hover b{transform:translateX(4px)}.auth-modal .auth-submit:active{transform:scale(.985)}
+        .auth-modal .auth-error{min-height:18px;margin:12px 0 0;color:#fda4af;font-size:12px}.auth-modal .modal-close{top:17px;right:17px;z-index:3;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);transition:transform .2s,background .2s}.auth-modal .modal-close:hover{transform:rotate(90deg);background:rgba(255,255,255,.12)}
+        @keyframes authModalIn{from{opacity:0;transform:translateY(25px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+        @keyframes authPanelIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+        @keyframes authFloat{to{transform:translate(28px,24px) scale(1.18);opacity:.32}}
+        @keyframes authMarkIn{from{opacity:0;transform:scale(.7) rotate(-12deg)}to{opacity:1;transform:none}}
+        @media(max-width:520px){.auth-modal{padding:26px 21px;border-radius:21px}.auth-brand{gap:11px}.auth-brand-mark{width:49px;height:49px;flex-basis:49px}.auth-brand-mark img{width:36px;height:36px}}
+        @media(prefers-reduced-motion:reduce){.auth-modal,.auth-ambient,.auth-brand-mark,.auth-modal .auth-panel.active{animation:none!important}.auth-input-wrap,.auth-submit,.auth-tab{transition:none!important}}
     </style>
 </body>
 </html>
