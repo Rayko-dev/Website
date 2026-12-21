@@ -666,7 +666,7 @@ const server = http.createServer(async (req, res) => {
       const filename = safeName(body.filename);
       const job = startJob(url, filename);
       downloadOwners.set(job.id, { username: user.username, key: crypto.randomBytes(24).toString("hex") });
-      return send(res, 202, { id: job.id });
+      return send(res, 202, { id: job.id, key: job.downloadKey });
     } catch (error) {
       return send(res, 400, { error: error.message });
     }
