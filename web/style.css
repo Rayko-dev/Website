@@ -1008,3 +1008,20 @@ button:active, .account-button:active { transform: scale(.97); }
 .admin-inline-notice.info{border-color:rgba(167,139,250,.2);background:rgba(139,92,246,.08);color:#ddd6fe}
 @media(max-width:520px){.admin-ban-dialog{padding:19px}.admin-ban-actions{flex-direction:column-reverse}.admin-ban-actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.admin-ban-overlay,.admin-ban-dialog{animation:none!important}}
+
+
+/* Durée personnalisée du bannissement */
+.admin-ban-custom-duration {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 10px;
+}
+.admin-ban-custom-duration[hidden] {
+    display: none !important;
+}
+.admin-ban-duration-help {
+    margin: 8px 0 0;
+    color: var(--text-muted, #9b9bad);
+    font-size: 12px;
+    line-height: 1.5;
+}
