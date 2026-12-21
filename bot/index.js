@@ -316,8 +316,7 @@ client.once("ready", async () => {
     await rest.put(Routes.applicationCommands(client.user.id), {
       body: [
         { name: "ping", description: "Vérifie que le bot est en ligne" },
-        { name: "create", description: "Créer automatiquement le serveur officiel RaykoStream" },
-        { name: "lien", description: "Publier le lien officiel RaykoStream dans le salon URL" },
+        { name: "lien", description: "Afficher le lien officiel RaykoStream" },
         { name: "statut", description: "Affiche le statut du site" },
         { name: "setup", description: "Définir le salon de notification des paiements", options: [{ name: "salon", type: 7, description: "Salon où envoyer les notifs", required: true }] },
         { name: "chiffres", description: "Affiche le total d'argent gagné" },
@@ -359,81 +358,12 @@ client.once("ready", async () => {
 client.on("interactionCreate", async (interaction) => {
   if (interaction.isChatInputCommand()) {
     if (interaction.commandName === "ping") await interaction.reply("Pong ! RaykoStream en ligne.");
-    if (interaction.commandName === "create") {
-      if (!interaction.inGuild()) { await interaction.reply({ content: "Cette commande doit être utilisée dans un serveur.", ephemeral: true }); return; }
-      if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-        await interaction.reply({ content: "⛔ Seuls les administrateurs du serveur peuvent utiliser /create.", ephemeral: true });
-        return;
-      }
-      await interaction.deferReply({ ephemeral: true });
-      try {
-        const result = await createRaykoServer(interaction);
-        const embed = new EmbedBuilder()
-          .setColor(0x8b5cf6)
-          .setTitle("💜 Serveur RaykoStream configuré !")
-          .setDescription("Les rôles, catégories, salons écrits et vocaux ont été créés (les éléments déjà présents ont été conservés).")
-          .addFields(
-            { name: "Rôles", value: String(result.roles), inline: true },
-            { name: "Salons créés / vérifiés", value: String(result.channels), inline: true },
-            { name: "Site officiel", value: SITE_URL }
-          )
-          .setFooter({ text: "RaykoStream • Configuration automatique" });
-        const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setLabel("🌐 Regarder RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
-        );
-        await interaction.editReply({ embeds: [embed], components: [row] });
-      } catch (error) {
-        console.error("Erreur /create:", error);
-        await interaction.editReply({ content: "❌ Impossible de terminer la création. Vérifie que le bot possède les permissions Gérer les salons et Gérer les rôles, et que son rôle est assez haut dans la hiérarchie. Erreur : " + String(error.message || error).slice(0, 500) });
-      }
-    }
     if (interaction.commandName === "lien") {
-      if (!interaction.inGuild()) {
-        await interaction.reply({ content: "Cette commande doit être utilisée dans un serveur.", ephemeral: true });
-        return;
-      }
-      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) {
-        await interaction.reply({ content: "⛔ Il faut la permission Gérer les salons pour utiliser /lien.", ephemeral: true });
-        return;
-      }
-      await interaction.deferReply({ ephemeral: true });
-      try {
-        const guild = interaction.guild;
-        const infoCategory = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === "🌐・RAYKOSTREAM")
-          || await guild.channels.create({ name: "🌐・RAYKOSTREAM", type: ChannelType.GuildCategory, reason: "Salon URL RaykoStream" });
-        let urlChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "🔗・url");
-        if (!urlChannel) {
-          urlChannel = await guild.channels.create({
-            name: "🔗・url",
-            type: ChannelType.GuildText,
-            parent: infoCategory.id,
-            topic: "Lien officiel RaykoStream : " + SITE_URL,
-            reason: "Création du salon URL RaykoStream"
-          });
-        }
-        const embed = new EmbedBuilder()
-          .setColor(0x8b5cf6)
-          .setTitle("💜 RaykoStream • Le site officiel")
-          .setDescription("Retrouve toute l'expérience RaykoStream au même endroit ! Ouvre le site pour découvrir la plateforme, suivre les nouveautés et profiter de la communauté.")
-          .addFields(
-            { name: "🌐 Adresse officielle", value: SITE_URL },
-            { name: "✨ À découvrir", value: "La plateforme RaykoStream, ses nouveautés et ses fonctionnalités." }
-          )
-          .setThumbnail(client.user.displayAvatarURL())
-          .setFooter({ text: "RaykoStream • L'aventure continue en ligne" })
-          .setTimestamp();
-        const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setLabel("🌐 Ouvrir RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
-        );
-        for (const targetName of ["🔗・url", "🔗・liens-raykostream"]) {
-          const target = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === targetName);
-          if (target) await target.send({ embeds: [embed], components: [row] });
-        }
-        await interaction.editReply({ content: "✅ Le salon <#" + urlChannel.id + "> est prêt et le lien officiel a été publié avec un embed et un bouton." });
-      } catch (error) {
-        console.error("Erreur /lien:", error);
-        await interaction.editReply({ content: "❌ Impossible de publier le lien. Vérifie que le bot peut gérer les salons et envoyer des messages. " + String(error.message || error).slice(0, 400) });
-      }
+      const embed = new EmbedBuilder()
+        .setColor(0x8b5cf6)
+        .setTitle("💜 RaykoStream")
+        .setDescription(SITE_URL);
+      await interaction.reply({ embeds: [embed] });
       return;
     }
     if (interaction.commandName === "statut") {
