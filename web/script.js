@@ -1032,6 +1032,7 @@ async function playLiveChannel(channelRoute, channelName, server = currentLiveSe
 
         const player = initializePlayer();
         if (!player) return;
+        player.setLiveMode(true);
 
         if (STATE.hls) {
             try { STATE.hls.destroy(); } catch(_) {}
@@ -1127,9 +1128,10 @@ function closePlayer() {
         try { STATE.hls.destroy(); } catch(_) {}
         STATE.hls = null;
     }
-    if (STATE.player) { 
-        STATE.player.pause(); 
-        STATE.player.reset(); 
+    if (STATE.player) {
+        STATE.player.setLiveMode(false);
+        STATE.player.pause();
+        STATE.player.reset();
     } 
     stopResumeTick(); 
     hideElement(DOM.playerSection); 
@@ -1486,6 +1488,7 @@ function initializePlayer() {
         volume(val) { if (val === undefined) return v.volume; v.volume = val; },
         muted(val) { if (val === undefined) return v.muted; v.muted = val; },
         setTitle(t) { if (ui && ui._ry) ui._ry.setTitle(t); },
+        setLiveMode(enabled) { if (ui && ui._ry) ui._ry.setLiveMode(enabled); },
         src(obj) {
             const s = obj && obj.src ? obj.src : obj;
             const t = obj && obj.type ? obj.type : "";
