@@ -2296,7 +2296,7 @@ async function refreshAuth() {
         const data = await res.json();
         console.log("[Auth] /api/auth/me data:", data);
         if (data.authenticated) {
-            authUser = { username: data.username, role: data.role, paid: data.paid, banned: !!data.banned };
+            authUser = { username: data.username, role: data.role, paid: data.paid, vipExpiresAt: data.vipExpiresAt || null, banned: !!data.banned };
             if (data.banned) showBannedScreen({ reason: data.banReason, banUntil: data.banUntil });
             else {
                 document.getElementById("bannedAccountScreen")?.remove();
@@ -2553,12 +2553,33 @@ function showAccountMenu() {
         <hr>
         ${authUser.role === "admin" ? `<button type="button" class="account-menu-btn" id="menuAdmin">🛡️ Panneau Admin</button>` : ""}
         <button type="button" class="account-menu-btn" id="menuSettings">⚙️ Paramètres</button>
+        ${(authUser.role === "vip" || authUser.paid) && authUser.role !== "admin" ? `<div id="vipRemaining" style="padding:9px 10px 7px;color:#c4b5fd;font-size:12px;font-weight:700;">⏳ Temps VIP restant : calcul...</div>` : ""}
         <button type="button" class="account-menu-btn danger" id="menuLogout">🚪 Déconnexion</button>
     `;
 
     const rect = btn.getBoundingClientRect();
     menu.style.cssText = `position:fixed;top:${rect.bottom + 8}px;right:${window.innerWidth - rect.right}px;min-width:220px;background:var(--card,#1a1826);border:1px solid var(--border,rgba(192,132,252,.14));border-radius:12px;padding:8px;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.4);font-family:inherit;`;
     document.body.appendChild(menu);
+
+    const vipRemainingEl = menu.querySelector("#vipRemaining");
+    let vipCountdownInterval = null;
+    if (vipRemainingEl) {
+        const updateVipCountdown = () => {
+            if (!menu.isConnected) { clearInterval(vipCountdownInterval); return; }
+            const expiresAt = authUser.vipExpiresAt ? new Date(authUser.vipExpiresAt).getTime() : NaN;
+            if (!Number.isFinite(expiresAt)) { vipRemainingEl.textContent = "⏳ Temps VIP restant : non renseigné"; return; }
+            const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+            const days = Math.floor(remaining / 86400);
+            const hours = Math.floor((remaining % 86400) / 3600);
+            const minutes = Math.floor((remaining % 3600) / 60);
+            const seconds = remaining % 60;
+            vipRemainingEl.textContent = remaining > 0
+                ? `⏳ Temps VIP restant : ${days}j ${hours}h ${minutes}m ${seconds}s`
+                : "⌛ Abonnement VIP expiré";
+        };
+        updateVipCountdown();
+        vipCountdownInterval = setInterval(updateVipCountdown, 1000);
+    }
 
     menu.querySelector("#menuLogout").addEventListener("click", async () => {
         await fetch("/api/auth/logout", { method: "POST", headers: authHeaders() });
@@ -2607,8 +2628,8 @@ function showPaymentModal() {
     modal.innerHTML = `
         <div class="modal payment-modal">
             <h3>🔒 Accès VIP Requis</h3>
-            <p>Les chaînes en direct sont réservées aux membres VIP (2€ à vie).</p>
-            <button type="button" class="payment-btn" id="paypalBtn">💳 Payer 2€ via PayPal</button>
+            <p>Les chaînes en direct sont réservées aux membres VIP (2€ / mois).</p>
+            <button type="button" class="payment-btn" id="paypalBtn">💳 S’abonner pour 2€ / mois via PayPal</button>
             <p class="payment-note">Après paiement, cliquez sur <strong>"J'ai payé"</strong> pour notifier l'admin.</p>
             <button type="button" class="payment-btn secondary" id="paidBtn">✅ J'ai payé</button>
             <p class="payment-status" id="paymentStatus"></p>
