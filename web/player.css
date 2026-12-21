@@ -161,3 +161,21 @@ html.ry-noscroll, html.ry-noscroll body { overflow: hidden; }
     max-height:none !important;
     object-fit:contain !important;
 }
+
+
+/* RAYKOSTREAM — LIQUID GLASS PLAYER CONTROLS */
+.ry-controls, .ry-menu, .ry-title, .ry-nextbtn,
+.ry-bigplay, .ry-btn:hover {
+  background-color: rgba(12,14,22,.58);
+  border: 1px solid rgba(255,255,255,.15);
+  box-shadow: 0 12px 35px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.10);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+}
+.ry-controls {
+  background: linear-gradient(180deg, rgba(8,9,15,.10), rgba(8,9,15,.72));
+  border: 0;
+}
+.ry-menu { background: rgba(15,17,26,.82); border-radius: 14px; overflow: hidden; }
+.ry-opt:hover { background: rgba(255,255,255,.12); }
+.ry-nextbtn { background: rgba(168,85,247,.22); border-color: rgba(255,255,255,.2); }
