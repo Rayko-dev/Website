@@ -824,3 +824,64 @@ html { scroll-behavior: auto; }
 
 
 
+
+
+/* Animations premium : cartes, affiches, boutons et fenêtres */
+.anime-card, .movie-card, .episode-card, .media-card {
+    transform: translateZ(0);
+    transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, filter .28s ease;
+}
+.anime-card:hover, .movie-card:hover, .episode-card:hover, .media-card:hover {
+    transform: translateY(-7px) scale(1.035);
+    box-shadow: 0 12px 32px rgba(168,85,247,.24), 0 0 0 1px rgba(192,132,252,.38);
+    filter: brightness(1.07);
+    z-index: 2;
+}
+.anime-card .img-container img, .movie-card img, .episode-card img, .media-card img {
+    transition: transform .42s cubic-bezier(.2,.8,.2,1), filter .3s ease;
+}
+.anime-card:hover .img-container img, .movie-card:hover img, .episode-card:hover img, .media-card:hover img {
+    transform: scale(1.065);
+}
+button, a, .account-button { transition: transform .18s ease, filter .18s ease, background-color .18s ease, box-shadow .18s ease; }
+button:active, .account-button:active { transform: scale(.97); }
+.rayko-settings-overlay {
+    position:fixed; inset:0; z-index:25000; display:flex; align-items:center; justify-content:center;
+    padding:20px; background:rgba(5,3,12,.76); backdrop-filter:blur(12px);
+    animation:raykoFadeIn .2s ease both;
+}
+.rayko-settings-panel {
+    width:min(100%,520px); max-height:min(90vh,760px); overflow:auto; padding:24px;
+    color:var(--text,#f5f0fa); background:linear-gradient(145deg,#191426,#100e18);
+    border:1px solid rgba(192,132,252,.28); border-radius:20px;
+    box-shadow:0 24px 90px rgba(0,0,0,.58),0 0 45px rgba(168,85,247,.12);
+    animation:raykoPanelIn .28s cubic-bezier(.2,.8,.2,1) both;
+}
+.rayko-settings-panel header,.rayko-volume-row,.rayko-settings-panel footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rayko-settings-panel header {margin-bottom:22px}
+.rayko-settings-panel h2 {font-size:22px;margin-top:4px}
+.rayko-settings-eyebrow {font-size:10px;letter-spacing:.16em;color:#c084fc;font-weight:800}
+.rayko-settings-close {border:0;background:rgba(255,255,255,.07);color:#fff;border-radius:10px;width:36px;height:36px;font-size:25px;cursor:pointer}
+.rayko-sound-toggle {display:flex;align-items:center;gap:10px;padding:13px;border:1px solid var(--border);border-radius:12px;background:rgba(168,85,247,.07);margin-bottom:18px}
+.rayko-sound-toggle input {accent-color:#a855f7;width:17px;height:17px}
+.rayko-volume-row {font-size:13px;margin:12px 0 6px}
+.rayko-volume-row strong {color:#c084fc}
+.rayko-volume-slider {width:100%;accent-color:#a855f7;cursor:pointer}
+.rayko-settings-hint {font-size:12px;line-height:1.5;color:var(--muted,#aaa);margin:12px 0 16px}
+.rayko-sound-field {display:grid;grid-template-columns:1fr 1.15fr auto;align-items:center;gap:9px;padding:12px 0;border-top:1px solid rgba(192,132,252,.12);font-size:13px}
+.rayko-sound-field select {min-width:0;width:100%;padding:9px;border-radius:9px;border:1px solid var(--border);background:#211b30;color:#fff}
+.rayko-preview-sound {padding:8px 10px;border:1px solid rgba(168,85,247,.35);border-radius:9px;background:rgba(168,85,247,.12);color:#e9d5ff;cursor:pointer;font-size:11px;white-space:nowrap}
+.rayko-settings-panel footer {margin-top:20px}
+.rayko-settings-panel footer button {padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:700}
+.rayko-settings-reset {background:transparent;border:1px solid var(--border);color:var(--text-soft)}
+.rayko-settings-save {border:0;background:linear-gradient(135deg,#9333ea,#7e22ce);color:white;box-shadow:0 5px 18px rgba(126,34,206,.3)}
+@keyframes raykoFadeIn {from{opacity:0}to{opacity:1}}
+@keyframes raykoPanelIn {from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce) {
+  .anime-card,.movie-card,.episode-card,.media-card,.anime-card img,button,a {transition:none!important;animation:none!important}
+}
+@media(max-width:520px) {
+  .rayko-settings-panel {padding:18px}
+  .rayko-sound-field {grid-template-columns:1fr 1fr}
+  .rayko-preview-sound {grid-column:2;justify-self:start}
+}
