@@ -6,28 +6,40 @@
 "use strict";
 
 /* Sons d'interface RaykoStream : effets synthétiques légers, sans fichiers externes. */
+const RAYKO_SOUND_KEY = "rayko-stream:sound-settings";
+const RAYKO_SOUND_DEFAULTS = { enabled: true, volume: 35, hover: "soft", click: "pop", launch: "cinema" };
+const RAYKO_SOUND_PRESETS = {
+    hover: { silent: [], soft: [{f:660,d:.05,v:.025,type:"sine"}], bubble: [{f:880,d:.075,v:.03,type:"sine"},{f:1174.66,d:.06,v:.016,type:"sine",at:.035}], tick: [{f:1100,d:.025,v:.025,type:"square"}] },
+    click: { silent: [], pop: [{f:520,d:.055,v:.04,type:"sine"},{f:780,d:.045,v:.02,type:"sine",at:.035}], tap: [{f:330,d:.045,v:.04,type:"triangle"}], digital: [{f:900,d:.035,v:.03,type:"square"},{f:600,d:.04,v:.018,type:"square",at:.025}] },
+    launch: { silent: [], cinema: [{f:392,d:.12,v:.04,type:"sine"},{f:523.25,d:.16,v:.035,type:"sine",at:.08},{f:783.99,d:.22,v:.03,type:"triangle",at:.16}], anime: [{f:440,d:.08,v:.035,type:"triangle"},{f:660,d:.1,v:.035,type:"triangle",at:.07},{f:880,d:.16,v:.03,type:"sine",at:.14}], soft: [{f:523.25,d:.16,v:.035,type:"sine"},{f:659.25,d:.2,v:.025,type:"sine",at:.1}] }
+};
 let raykoAudioContext = null;
 let raykoLastHoverSound = 0;
-function playRaykoSound(kind = "click") {
+function getRaykoSoundSettings() {
+    try { return { ...RAYKO_SOUND_DEFAULTS, ...JSON.parse(localStorage.getItem(RAYKO_SOUND_KEY) || "{}") }; }
+    catch { return { ...RAYKO_SOUND_DEFAULTS }; }
+}
+function saveRaykoSoundSettings(settings) {
+    try { localStorage.setItem(RAYKO_SOUND_KEY, JSON.stringify(settings)); } catch {}
+}
+function playRaykoSound(kind = "click", presetOverride = null) {
+    const settings = getRaykoSoundSettings();
+    if (!settings.enabled || !settings.volume) return;
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         raykoAudioContext ||= new AudioCtx();
         const ctx = raykoAudioContext;
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
-        const now = ctx.currentTime;
-        const presets = {
-            hover: [{ f: 660, d: .045, v: .022, type: "sine" }],
-            click: [{ f: 520, d: .055, v: .03, type: "sine" }, { f: 780, d: .045, v: .016, type: "sine", at: .035 }],
-            launch: [{ f: 392, d: .12, v: .032, type: "sine" }, { f: 523.25, d: .16, v: .027, type: "sine", at: .08 }, { f: 783.99, d: .22, v: .022, type: "triangle", at: .16 }]
-        };
-        (presets[kind] || presets.click).forEach(tone => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            const start = now + (tone.at || 0);
+        const preset = presetOverride || settings[kind] || "silent";
+        const tones = RAYKO_SOUND_PRESETS[kind]?.[preset] || [];
+        const now = ctx.currentTime, master = Math.max(0, Math.min(1, Number(settings.volume) / 100));
+        tones.forEach(tone => {
+            const osc = ctx.createOscillator(), gain = ctx.createGain(), start = now + (tone.at || 0);
             osc.type = tone.type;
             osc.frequency.setValueAtTime(tone.f, start);
             gain.gain.setValueAtTime(.0001, start);
-            gain.gain.exponentialRampToValueAtTime(tone.v, start + .012);
+            gain.gain.exponentialRampToValueAtTime(Math.max(.0001, tone.v * master), start + .012);
             gain.gain.exponentialRampToValueAtTime(.0001, start + tone.d);
             osc.connect(gain); gain.connect(ctx.destination);
             osc.start(start); osc.stop(start + tone.d + .02);
@@ -2179,6 +2191,57 @@ function closeAuthModal() {
     if (modal) modal.remove();
 }
 
+
+function showSoundSettings() {
+    document.getElementById("soundSettingsModal")?.remove();
+    const settings = getRaykoSoundSettings();
+    const modal = document.createElement("div");
+    modal.id = "soundSettingsModal";
+    modal.className = "rayko-settings-overlay";
+    const choices = {
+        hover: [["silent","Désactivé"],["soft","Doux"],["bubble","Bulle"],["tick","Petit tick"]],
+        click: [["silent","Désactivé"],["pop","Pop"],["tap","Tap"],["digital","Digital"]],
+        launch: [["silent","Désactivé"],["cinema","Cinématique"],["anime","Anime"],["soft","Doux"]]
+    };
+    const selectHTML = (kind, label) => `<label class="rayko-sound-field"><span>${label}</span><select data-sound-kind="${kind}">${choices[kind].map(([value,name])=>`<option value="${value}" ${settings[kind]===value?"selected":""}>${name}</option>`).join("")}</select><button type="button" class="rayko-preview-sound" data-preview="${kind}" aria-label="Tester ${label}">▶ Tester</button></label>`;
+    modal.innerHTML = `
+      <section class="rayko-settings-panel" role="dialog" aria-modal="true" aria-labelledby="raykoSettingsTitle">
+        <header><div><span class="rayko-settings-eyebrow">PERSONNALISATION</span><h2 id="raykoSettingsTitle">Paramètres des sons</h2></div><button type="button" class="rayko-settings-close" aria-label="Fermer">×</button></header>
+        <label class="rayko-sound-toggle"><input id="raykoSoundsEnabled" type="checkbox" ${settings.enabled?"checked":""}><span>Activer les sons d'interface</span></label>
+        <div class="rayko-volume-row"><label for="raykoSoundVolume">Volume des effets</label><strong id="raykoVolumeValue">${settings.volume}%</strong></div>
+        <input id="raykoSoundVolume" class="rayko-volume-slider" type="range" min="0" max="100" value="${settings.volume}">
+        <p class="rayko-settings-hint">Choisis un son différent pour chaque interaction, puis utilise « Tester » pour l'écouter.</p>
+        ${selectHTML("hover","Survol des affiches")}${selectHTML("click","Clic sur les boutons")}${selectHTML("launch","Lancement d'un film / épisode")}
+        <footer><button type="button" class="rayko-settings-reset">Réinitialiser</button><button type="button" class="rayko-settings-save">Enregistrer</button></footer>
+      </section>`;
+    document.body.appendChild(modal);
+    const close = () => modal.remove();
+    modal.querySelector(".rayko-settings-close").addEventListener("click",close);
+    modal.addEventListener("click",e=>{if(e.target===modal)close();});
+    const read = () => ({
+        enabled: modal.querySelector("#raykoSoundsEnabled").checked,
+        volume: Number(modal.querySelector("#raykoSoundVolume").value),
+        hover: modal.querySelector('[data-sound-kind="hover"]').value,
+        click: modal.querySelector('[data-sound-kind="click"]').value,
+        launch: modal.querySelector('[data-sound-kind="launch"]').value
+    });
+    const volume=modal.querySelector("#raykoSoundVolume");
+    volume.addEventListener("input",()=>{modal.querySelector("#raykoVolumeValue").textContent=volume.value+"%";});
+    modal.querySelectorAll("[data-preview]").forEach(btn=>btn.addEventListener("click",()=>{
+        const kind=btn.dataset.preview, current=read();
+        saveRaykoSoundSettings(current);
+        playRaykoSound(kind);
+    }));
+    modal.querySelector(".rayko-settings-reset").addEventListener("click",()=>{
+        modal.querySelector("#raykoSoundsEnabled").checked=true; volume.value=35;
+        modal.querySelector("#raykoVolumeValue").textContent="35%";
+        Object.entries({hover:"soft",click:"pop",launch:"cinema"}).forEach(([k,v])=>modal.querySelector('[data-sound-kind="'+k+'"]').value=v);
+    });
+    modal.querySelector(".rayko-settings-save").addEventListener("click",()=>{saveRaykoSoundSettings(read());close();});
+    const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey);}};
+    document.addEventListener("keydown",onKey);
+}
+
 function showAccountMenu() {
     if (!authUser && authToken) {
         // Token exists but user not loaded yet - try to refresh
@@ -2207,8 +2270,8 @@ function showAccountMenu() {
             </div>
         </div>
         <hr>
-        <button type="button" class="account-menu-btn" id="menuResume">📖 Reprise de lecture</button>
-        ${authUser.role === "admin" ? `<button type="button" class="account-menu-btn" id="menuAdmin">⚙️ Panneau Admin</button>` : ""}
+        ${authUser.role === "admin" ? `<button type="button" class="account-menu-btn" id="menuAdmin">🛡️ Panneau Admin</button>` : ""}
+        <button type="button" class="account-menu-btn" id="menuSettings">⚙️ Paramètres</button>
         <button type="button" class="account-menu-btn danger" id="menuLogout">🚪 Déconnexion</button>
     `;
 
@@ -2223,14 +2286,14 @@ function showAccountMenu() {
         menu.remove();
     });
 
-    menu.querySelector("#menuResume")?.addEventListener("click", () => {
-        menu.remove();
-        document.getElementById("resumeGrid")?.scrollIntoView({ behavior: "smooth" });
-    });
-
     menu.querySelector("#menuAdmin")?.addEventListener("click", () => {
         menu.remove();
         showAdminPanel();
+    });
+
+    menu.querySelector("#menuSettings")?.addEventListener("click", () => {
+        menu.remove();
+        showSoundSettings();
     });
 
     document.addEventListener("click", function onClickOutside(e) {
