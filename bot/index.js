@@ -227,8 +227,8 @@ client.on("guildMemberAdd", async (member) => {
     await member.roles.add(unverified, "Nouveau membre en attente du captcha");
     const welcomeDm = new EmbedBuilder()
       .setColor(0x8b5cf6)
-      .setTitle("💜 Enjoooy et bienvenue sur RaykoStream !")
-      .setDescription("Merci d'avoir rejoint notre communauté ! ✨\n\nPour accéder au serveur, rends-toi dans le salon **🔐・vérification** et passe le petit captcha.\n\nÀ très vite sur RaykoStream !")
+      .setTitle("💜 Bienvenue sur RaykoStream !")
+      .setDescription("Nous sommes ravis de t’accueillir dans notre communauté ! ✨\n\nPour accéder au serveur, rends-toi dans le salon **🔐・vérification** et passe le captcha.\n\nÀ très vite sur RaykoStream !")
       .setThumbnail(guild.iconURL() || client.user.displayAvatarURL())
       .setFooter({ text: "RaykoStream • Amuse-toi bien !" })
       .setTimestamp();
