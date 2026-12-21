@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes } = require("discord.js");
+const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes, PermissionFlagsBits, ChannelType } = require("discord.js");
 const http = require("node:http");
 const fs = require("fs");
 const path = require("path");
@@ -19,6 +19,111 @@ const BOT_SECRET = process.env.BOT_SECRET || "";
 function getMoney() { return loadConfig().money || 0; }
 function setMoney(v) { const c = loadConfig(); c.money = v; saveConfig(c); }
 
+async function createRaykoServer(interaction) {
+  const guild = interaction.guild;
+  const roles = [
+    { name: "👑・Owner", color: 0xf1c40f, permissions: [PermissionFlagsBits.Administrator] },
+    { name: "🛡️・Admin", color: 0xe74c3c, permissions: [PermissionFlagsBits.ManageGuild, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageMessages, PermissionFlagsBits.KickMembers, PermissionFlagsBits.BanMembers, PermissionFlagsBits.ModerateMembers, PermissionFlagsBits.ViewAuditLog] },
+    { name: "🔨・Modérateur", color: 0x3498db, permissions: [PermissionFlagsBits.ManageMessages, PermissionFlagsBits.KickMembers, PermissionFlagsBits.ModerateMembers, PermissionFlagsBits.ViewAuditLog] },
+    { name: "💜・VIP", color: 0x9b59b6, permissions: [] },
+    { name: "👤・Membre", color: 0x95a5a6, permissions: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] }
+  ];
+  const roleMap = {};
+  for (const roleData of roles) {
+    let role = guild.roles.cache.find(r => r.name === roleData.name);
+    if (!role) role = await guild.roles.create({
+      name: roleData.name,
+      color: roleData.color,
+      permissions: roleData.permissions,
+      reason: "Configuration automatique du serveur RaykoStream"
+    });
+    roleMap[roleData.name] = role;
+  }
+
+  const everyone = guild.roles.everyone;
+  const owner = roleMap["👑・Owner"];
+  const admin = roleMap["🛡️・Admin"];
+  const mod = roleMap["🔨・Modérateur"];
+  const vip = roleMap["💜・VIP"];
+  const member = roleMap["👤・Membre"];
+  const supportStaff = [everyone.id, owner.id, admin.id, mod.id];
+  const memberAccess = [everyone.id, owner.id, admin.id, mod.id, vip.id, member.id];
+
+  async function category(name, overwrites = []) {
+    let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === name);
+    if (!ch) ch = await guild.channels.create({ name, type: ChannelType.GuildCategory, permissionOverwrites: overwrites, reason: "Configuration RaykoStream" });
+    return ch;
+  }
+  async function textChannel(name, parent, overwrites = []) {
+    let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === name);
+    if (!ch) ch = await guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id, permissionOverwrites: overwrites, reason: "Configuration RaykoStream" });
+    return ch;
+  }
+  async function voiceChannel(name, parent, overwrites = []) {
+    let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildVoice && c.name === name);
+    if (!ch) ch = await guild.channels.create({ name, type: ChannelType.GuildVoice, parent: parent.id, permissionOverwrites: overwrites, reason: "Configuration RaykoStream" });
+    return ch;
+  }
+
+  const publicRead = [
+    { id: everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory], deny: [PermissionFlagsBits.SendMessages] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
+  ];
+  const publicChat = [
+    { id: everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
+  ];
+  const staffOnly = [
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] },
+    { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] }
+  ];
+
+  const info = await category("🌐・RAYKOSTREAM");
+  const community = await category("💬・COMMUNAUTÉ");
+  const voice = await category("🔊・VOCAL");
+  const vipCat = await category("💎・ESPACE VIP", [
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel] },
+    { id: vip.id, allow: [PermissionFlagsBits.ViewChannel] }
+  ]);
+  const staffCat = await category("🔒・STAFF", staffOnly);
+
+  await textChannel("👋・bienvenue", info, publicRead);
+  const rules = await textChannel("📜・règlement", info, publicRead);
+  await textChannel("📢・annonces", info, publicRead);
+  await textChannel("🔗・liens-raykostream", info, publicRead);
+  await textChannel("💬・général", community, publicChat);
+  await textChannel("🎬・clips-et-partages", community, publicChat);
+  await textChannel("🆘・aide-et-support", community, publicChat);
+  await textChannel("💎・salon-vip", vipCat, [
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: vip.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
+  ]);
+  await textChannel("🛡️・staff-chat", staffCat, staffOnly);
+  await textChannel("📋・logs-staff", staffCat, staffOnly);
+  await voiceChannel("🎙️・Général", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
+  await voiceChannel("🎮・Gaming", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
+  await voiceChannel("☕・Chill", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
+  await voiceChannel("🔐・Vocal staff", staffCat, staffOnly);
+
+  if (rules && !rules.topic) {
+    await rules.setTopic("Respecte les autres, pas de spam ni de publicité. Amuse-toi sur RaykoStream !");
+  }
+  const linkChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "🔗・liens-raykostream");
+  if (linkChannel && linkChannel.topic !== "Site officiel : " + SITE_URL) await linkChannel.setTopic("Site officiel : " + SITE_URL);
+
+  return { roles: Object.keys(roleMap).length, channels: 17 };
+}
+
 client.once("ready", async () => {
   console.log(`Bot RaykoStream connecté en tant que ${client.user.tag}`);
   client.user.setPresence({
@@ -31,6 +136,7 @@ client.once("ready", async () => {
     await rest.put(Routes.applicationCommands(client.user.id), {
       body: [
         { name: "ping", description: "Vérifie que le bot est en ligne" },
+        { name: "create", description: "Créer automatiquement le serveur officiel RaykoStream" },
         { name: "statut", description: "Affiche le statut du site" },
         { name: "setup", description: "Définir le salon de notification des paiements", options: [{ name: "salon", type: 7, description: "Salon où envoyer les notifs", required: true }] },
         { name: "chiffres", description: "Affiche le total d'argent gagné" },
@@ -72,6 +178,34 @@ client.once("ready", async () => {
 client.on("interactionCreate", async (interaction) => {
   if (interaction.isChatInputCommand()) {
     if (interaction.commandName === "ping") await interaction.reply("Pong ! RaykoStream en ligne.");
+    if (interaction.commandName === "create") {
+      if (!interaction.inGuild()) { await interaction.reply({ content: "Cette commande doit être utilisée dans un serveur.", ephemeral: true }); return; }
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+        await interaction.reply({ content: "⛔ Seuls les administrateurs du serveur peuvent utiliser /create.", ephemeral: true });
+        return;
+      }
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const result = await createRaykoServer(interaction);
+        const embed = new EmbedBuilder()
+          .setColor(0x8b5cf6)
+          .setTitle("💜 Serveur RaykoStream configuré !")
+          .setDescription("Les rôles, catégories, salons écrits et vocaux ont été créés (les éléments déjà présents ont été conservés).")
+          .addFields(
+            { name: "Rôles", value: String(result.roles), inline: true },
+            { name: "Salons créés / vérifiés", value: String(result.channels), inline: true },
+            { name: "Site officiel", value: SITE_URL }
+          )
+          .setFooter({ text: "RaykoStream • Configuration automatique" });
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setLabel("🌐 Regarder RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
+        );
+        await interaction.editReply({ embeds: [embed], components: [row] });
+      } catch (error) {
+        console.error("Erreur /create:", error);
+        await interaction.editReply({ content: "❌ Impossible de terminer la création. Vérifie que le bot possède les permissions Gérer les salons et Gérer les rôles, et que son rôle est assez haut dans la hiérarchie. Erreur : " + String(error.message || error).slice(0, 500) });
+      }
+    }
     if (interaction.commandName === "statut") {
       const embed = new EmbedBuilder().setTitle("RaykoStream").setDescription("Site : https://raykowebsite.site").setColor(0x8b5cf6);
       await interaction.reply({ embeds: [embed] });
