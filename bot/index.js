@@ -173,11 +173,16 @@ async function createRaykoServer(interaction) {
   const siteEmbed = new EmbedBuilder()
     .setColor(0x8b5cf6)
     .setTitle("💜 RaykoStream • Le site officiel")
-    .setDescription("Retrouve toute l’expérience RaykoStream au même endroit ! Ouvre le site pour découvrir la plateforme, suivre les nouveautés et profiter de la communauté.")
-    .addFields({ name: "🌐 Adresse officielle", value: SITE_URL })
-    .setFooter({ text: "RaykoStream • L’aventure continue en ligne" });
+    .setDescription("Retrouve toute l'expérience RaykoStream au même endroit ! Ouvre le site pour découvrir la plateforme, suivre les nouveautés et profiter de la communauté.")
+    .addFields(
+      { name: "🌐 Adresse officielle", value: SITE_URL },
+      { name: "✨ À découvrir", value: "La plateforme RaykoStream, ses nouveautés et ses fonctionnalités." }
+    )
+    .setThumbnail(client.user.displayAvatarURL())
+    .setFooter({ text: "RaykoStream • L'aventure continue en ligne" })
+    .setTimestamp();
   const siteRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setLabel("Regarder RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
+    new ButtonBuilder().setLabel("🌐 Ouvrir RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
   );
   if (welcomeChannel) {
     const recent = await welcomeChannel.messages.fetch({ limit: 50 }).catch(() => null);
