@@ -115,6 +115,28 @@ async function createRaykoServer(interaction) {
   await voiceChannel("☕・Chill", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
   await voiceChannel("🔐・Vocal staff", staffCat, staffOnly);
 
+  const rulesEmbed = new EmbedBuilder()
+    .setColor(0x8b5cf6)
+    .setTitle("📜 Règlement officiel • RaykoStream")
+    .setDescription("Bienvenue dans la communauté RaykoStream ! En restant sur ce serveur, tu acceptes les règles suivantes.")
+    .addFields(
+      { name: "1・Respect", value: "Respecte chaque membre. Les insultes ciblées, le harcèlement, les menaces et les propos discriminatoires sont interdits." },
+      { name: "2・Pas de spam", value: "Évite le flood, les messages répétitifs, les mentions abusives et les majuscules excessives." },
+      { name: "3・Aucune publicité sauvage", value: "Ne publie pas de publicité, d'invitation ou de lien promotionnel sans l'accord du staff." },
+      { name: "4・Contenu autorisé", value: "Pas de contenu illégal, choquant, NSFW, dangereux ou destiné à nuire aux autres." },
+      { name: "5・Vie privée et sécurité", value: "Ne partage jamais tes mots de passe, tokens, données personnelles ou celles d'un autre membre." },
+      { name: "6・Utilise les bons salons", value: "Choisis le salon adapté à ton message et respecte les consignes affichées dans chaque espace." },
+      { name: "7・Vocal", value: "Respecte les personnes en vocal : pas de cris volontaires, de soundboard abusif ni d'enregistrement sans consentement." },
+      { name: "8・Staff et modération", value: "Respecte les décisions du staff. En cas de problème, contacte calmement un modérateur ou utilise le salon support." },
+      { name: "9・VIP", value: "Les avantages VIP ne donnent aucun droit de déranger les autres ni de contourner le règlement." },
+      { name: "10・Sanctions", value: "Selon la gravité : avertissement, mute, expulsion ou bannissement. Le staff peut intervenir pour préserver le serveur." }
+    )
+    .setFooter({ text: "RaykoStream • En rejoignant le serveur, tu acceptes ce règlement." });
+  const rulesRecent = await rules.messages.fetch({ limit: 10 }).catch(() => null);
+  if (!rulesRecent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "📜 Règlement officiel • RaykoStream"))) {
+    await rules.send({ embeds: [rulesEmbed] });
+  }
+
   if (rules && !rules.topic) {
     await rules.setTopic("Respecte les autres, pas de spam ni de publicité. Amuse-toi sur RaykoStream !");
   }
@@ -153,6 +175,7 @@ client.once("ready", async () => {
       body: [
         { name: "ping", description: "Vérifie que le bot est en ligne" },
         { name: "create", description: "Créer automatiquement le serveur officiel RaykoStream" },
+        { name: "lien", description: "Publier le lien officiel RaykoStream dans le salon URL" },
         { name: "statut", description: "Affiche le statut du site" },
         { name: "setup", description: "Définir le salon de notification des paiements", options: [{ name: "salon", type: 7, description: "Salon où envoyer les notifs", required: true }] },
         { name: "chiffres", description: "Affiche le total d'argent gagné" },
@@ -221,6 +244,52 @@ client.on("interactionCreate", async (interaction) => {
         console.error("Erreur /create:", error);
         await interaction.editReply({ content: "❌ Impossible de terminer la création. Vérifie que le bot possède les permissions Gérer les salons et Gérer les rôles, et que son rôle est assez haut dans la hiérarchie. Erreur : " + String(error.message || error).slice(0, 500) });
       }
+    }
+    if (interaction.commandName === "lien") {
+      if (!interaction.inGuild()) {
+        await interaction.reply({ content: "Cette commande doit être utilisée dans un serveur.", ephemeral: true });
+        return;
+      }
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) {
+        await interaction.reply({ content: "⛔ Il faut la permission Gérer les salons pour utiliser /lien.", ephemeral: true });
+        return;
+      }
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const guild = interaction.guild;
+        const infoCategory = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === "🌐・RAYKOSTREAM")
+          || await guild.channels.create({ name: "🌐・RAYKOSTREAM", type: ChannelType.GuildCategory, reason: "Salon URL RaykoStream" });
+        let urlChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "🔗・url");
+        if (!urlChannel) {
+          urlChannel = await guild.channels.create({
+            name: "🔗・url",
+            type: ChannelType.GuildText,
+            parent: infoCategory.id,
+            topic: "Lien officiel RaykoStream : " + SITE_URL,
+            reason: "Création du salon URL RaykoStream"
+          });
+        }
+        const embed = new EmbedBuilder()
+          .setColor(0x8b5cf6)
+          .setTitle("💜 RaykoStream • Le site officiel")
+          .setDescription("Retrouve toute l'expérience RaykoStream au même endroit ! Ouvre le site pour découvrir la plateforme, suivre les nouveautés et profiter de la communauté.")
+          .addFields(
+            { name: "🌐 Adresse officielle", value: "[ " + SITE_URL + " ](" + SITE_URL + ")" },
+            { name: "✨ À découvrir", value: "La plateforme RaykoStream, ses nouveautés et ses fonctionnalités." }
+          )
+          .setThumbnail(client.user.displayAvatarURL())
+          .setFooter({ text: "RaykoStream • L'aventure continue en ligne" })
+          .setTimestamp();
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setLabel("🌐 Ouvrir RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
+        );
+        await urlChannel.send({ embeds: [embed], components: [row] });
+        await interaction.editReply({ content: "✅ Le salon <#" + urlChannel.id + "> est prêt et le lien officiel a été publié avec un embed et un bouton." });
+      } catch (error) {
+        console.error("Erreur /lien:", error);
+        await interaction.editReply({ content: "❌ Impossible de publier le lien. Vérifie que le bot peut gérer les salons et envoyer des messages. " + String(error.message || error).slice(0, 400) });
+      }
+      return;
     }
     if (interaction.commandName === "statut") {
       const embed = new EmbedBuilder().setTitle("RaykoStream").setDescription("Site : https://raykowebsite.site").setColor(0x8b5cf6);
