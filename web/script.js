@@ -2479,7 +2479,6 @@ function showRaykoThemes() {
   document.body.appendChild(modal);
   const close=()=>modal.remove();
   modal.querySelector(".rayko-settings-close").addEventListener("click",close);
-    modal.querySelector("#raykoOpenThemes").addEventListener("click",()=>{close();showRaykoThemes();});
   modal.querySelector(".rayko-settings-save").addEventListener("click",close);
   modal.querySelector(".rayko-settings-reset").addEventListener("click",()=>{applyRaykoTheme("default");modal.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("selected",b.dataset.theme==="default"));});
   modal.querySelectorAll("[data-theme]").forEach(button=>button.addEventListener("click",()=>{applyRaykoTheme(button.dataset.theme);modal.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("selected",b===button));}));
@@ -2518,6 +2517,7 @@ function showSoundSettings() {
     const graphicsSelect = modal.querySelector('#raykoGraphicsPreset');
     graphicsSelect.addEventListener('change',()=>{applyRaykoGraphicsPreset(graphicsSelect.value);modal.querySelector('#raykoGraphicsDescription').textContent=RAYKO_GRAPHICS_PRESETS[graphicsSelect.value].description;});
     modal.querySelector(".rayko-settings-close").addEventListener("click",close);
+    modal.querySelector("#raykoOpenThemes").addEventListener("click",()=>{close();showRaykoThemes();});
     modal.addEventListener("click",e=>{if(e.target===modal)close();});
     const read = () => ({
         enabled: modal.querySelector("#raykoSoundsEnabled").checked,
