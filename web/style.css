@@ -1706,3 +1706,50 @@ body.theme-christmas .background-effects::before {
 *::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #d8b4fe, #a855f7, #7e22ce) !important;
 }
+
+
+/* Fond animé RaykoStream — aurores diffuses, sans bulles */
+.background-effects {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+.background-effects::before {
+  inset: -35% -25% !important;
+  opacity: .9 !important;
+  background:
+    radial-gradient(ellipse 58% 19% at 18% 28%, rgba(139,92,246,.16), transparent 72%),
+    radial-gradient(ellipse 52% 16% at 78% 38%, rgba(34,211,238,.10), transparent 74%),
+    radial-gradient(ellipse 62% 20% at 52% 76%, rgba(168,85,247,.13), transparent 73%) !important;
+  filter: blur(42px) !important;
+  animation: raykoAuroraDrift 24s ease-in-out infinite alternate !important;
+  will-change: transform, background-position;
+}
+.background-effects::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  opacity: .55;
+  background:
+    linear-gradient(112deg, transparent 20%, rgba(139,92,246,.055) 38%, transparent 54%),
+    linear-gradient(68deg, transparent 42%, rgba(34,211,238,.045) 58%, transparent 74%);
+  background-size: 180% 180%, 160% 160%;
+  filter: blur(26px);
+  animation: raykoAuroraFlow 32s ease-in-out infinite alternate;
+  will-change: transform, background-position;
+}
+@keyframes raykoAuroraDrift {
+  0% { transform: translate3d(-3%, -2%, 0) rotate(-4deg) scale(1); background-position: 0% 40%, 100% 20%, 30% 80%; }
+  50% { transform: translate3d(2%, 2%, 0) rotate(2deg) scale(1.08); background-position: 70% 60%, 20% 80%, 90% 30%; }
+  100% { transform: translate3d(4%, -1%, 0) rotate(5deg) scale(1.03); background-position: 100% 20%, 0% 50%, 10% 70%; }
+}
+@keyframes raykoAuroraFlow {
+  from { transform: translate3d(-2%, 1%, 0) skewY(-5deg); background-position: 0% 50%, 100% 50%; }
+  to { transform: translate3d(3%, -2%, 0) skewY(5deg); background-position: 100% 50%, 0% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .background-effects::before, .background-effects::after { animation: none !important; }
+}
