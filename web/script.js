@@ -2213,6 +2213,69 @@ function updateAccountButton() {
     btn.style.color = "#fff";
 }
 
+let bannedCountdownInterval = null;
+function showBannedScreen(info = {}) {
+    document.getElementById("bannedAccountScreen")?.remove();
+    if (bannedCountdownInterval) clearInterval(bannedCountdownInterval);
+    const screen = document.createElement("section");
+    screen.id = "bannedAccountScreen";
+    screen.className = "banned-screen";
+    screen.setAttribute("role", "dialog");
+    screen.setAttribute("aria-modal", "true");
+    const until = info.banUntil ? new Date(info.banUntil) : null;
+    const validUntil = until && Number.isFinite(until.getTime());
+    screen.innerHTML = `
+        <div class="banned-card">
+            <div class="banned-symbol">⛔</div>
+            <span class="banned-eyebrow">RAYKO STREAM · MODÉRATION</span>
+            <h1>Compte temporairement suspendu</h1>
+            <p class="banned-intro">Tu es connecté, mais l'accès au site est suspendu pendant la durée de ton bannissement.</p>
+            <div class="banned-reason"><span>Motif du bannissement</span><p>${escapeHTML(info.reason || "Aucune raison donnée.")}</p></div>
+            <div class="banned-until"><span>${validUntil ? "Fin du bannissement" : "Durée du bannissement"}</span><strong>${validUntil ? until.toLocaleString("fr-FR") : "Bannissement permanent"}</strong></div>
+            <div class="banned-countdown-wrap"><span>${validUntil ? "TEMPS RESTANT" : "STATUT"}</span><div class="banned-countdown" id="bannedCountdown">${validUntil ? "--:--:--" : "SANS EXPIRATION"}</div><p id="bannedCountdownHint">${validUntil ? "Le compteur se met à jour en temps réel." : "Contacte un administrateur pour demander un débannissement."}</p></div>
+            <button type="button" class="banned-logout" id="bannedLogout">Se déconnecter</button>
+        </div>`;
+    document.body.appendChild(screen);
+    const countdown = screen.querySelector("#bannedCountdown");
+    const hint = screen.querySelector("#bannedCountdownHint");
+    const update = () => {
+        if (!validUntil) return;
+        const remaining = until.getTime() - Date.now();
+        if (remaining <= 0) {
+            countdown.textContent = "00:00:00";
+            hint.textContent = "La durée du bannissement est terminée. Vérification de ton accès…";
+            clearInterval(bannedCountdownInterval);
+            bannedCountdownInterval = null;
+            setTimeout(async () => {
+                await refreshAuth();
+                if (!authUser || authUser.banned) return;
+                screen.remove();
+                location.reload();
+            }, 1200);
+            return;
+        }
+        const totalSeconds = Math.floor(remaining / 1000);
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        countdown.textContent = (days ? days + "j " : "") + [hours, minutes, seconds].map(v => String(v).padStart(2, "0")).join(":");
+    };
+    update();
+    if (validUntil) bannedCountdownInterval = setInterval(update, 1000);
+    screen.querySelector("#bannedLogout").addEventListener("click", async buttonEvent => {
+        const button = buttonEvent.currentTarget;
+        button.disabled = true;
+        button.textContent = "Déconnexion…";
+        try { await fetch("/api/auth/logout", { method: "POST", headers: authHeaders() }); } catch {}
+        if (bannedCountdownInterval) clearInterval(bannedCountdownInterval);
+        bannedCountdownInterval = null;
+        authUser = null; authToken = null; clearStoredToken();
+        screen.remove();
+        updateAccountButton();
+    });
+}
+
 async function refreshAuth() {
     console.log("[Auth] refreshAuth called, token:", authToken ? "present" : "none");
     try {
@@ -2221,7 +2284,13 @@ async function refreshAuth() {
         const data = await res.json();
         console.log("[Auth] /api/auth/me data:", data);
         if (data.authenticated) {
-            authUser = { username: data.username, role: data.role, paid: data.paid };
+            authUser = { username: data.username, role: data.role, paid: data.paid, banned: !!data.banned };
+            if (data.banned) showBannedScreen({ reason: data.banReason, banUntil: data.banUntil });
+            else {
+                document.getElementById("bannedAccountScreen")?.remove();
+                if (bannedCountdownInterval) clearInterval(bannedCountdownInterval);
+                bannedCountdownInterval = null;
+            }
         } else {
             authUser = null;
             authToken = null;
@@ -2301,15 +2370,16 @@ function showAuthModal() {
             });
             const json = await res.json();
             console.log("[Auth] login response:", res.status, json);
-            if (!res.ok) {
-                if (res.status === 403 && json.banned) {
-                    const remaining = json.remainingHours > 0 ? json.remainingHours + " heure(s)" : "indéfiniment";
-                    alert("Votre compte est banni.\nRaison : " + (json.reason || "Aucune raison donnée.") + "\nDurée : " + remaining + (json.banUntil ? "\nJusqu'au : " + new Date(json.banUntil).toLocaleString("fr-FR") : ""));
-                    return;
-                }
-                throw new Error(json.error || "Erreur");
-            }
+            if (!res.ok) throw new Error(json.error || "Erreur");
             authToken = json.token;
+            if (json.banned) {
+                setStoredToken(authToken);
+                authUser = { username: json.username, role: json.role, banned: true };
+                closeAuthModal();
+                updateAccountButton();
+                showBannedScreen({ reason: json.reason, banUntil: json.banUntil });
+                return;
+            }
             console.log("[Auth] token received:", authToken ? "yes" : "no");
             setStoredToken(authToken);
             await refreshAuth();
