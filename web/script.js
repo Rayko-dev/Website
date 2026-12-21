@@ -1832,6 +1832,8 @@ async function downloadEpisodes(queue) {
 }
 
 async function playMovie(sheet, options = {}) {
+    // Films : désactiver explicitement le mode TV en direct.
+    initializePlayer()?.setLiveMode(false);
     if (!options.fromRoute) pushUrl(buildWatchUrl(getMediaTitle(sheet)));
     STATE.currentQuality = "auto";
     openPlayer(getMediaTitle(sheet));
@@ -1848,6 +1850,8 @@ async function playMovie(sheet, options = {}) {
 
 async function playEpisode(seasonNumber, episodeNumber, options = {}) {
     const id = getCurrentMediaId(); if (!id || STATE.isLoadingEpisode) return;
+    // Épisodes : conserver le lecteur classique, sans badge EN DIRECT.
+    initializePlayer()?.setLiveMode(false);
     const requestId = ++STATE.episodeRequestId; STATE.isLoadingEpisode = true;
     STATE.currentSeason = seasonNumber; STATE.currentEpisode = episodeNumber;
     STATE.currentQuality = "auto";
