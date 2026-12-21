@@ -367,7 +367,11 @@ client.on("interactionCreate", async (interaction) => {
         .setColor(0x8b5cf6)
         .setTitle("💜 RaykoStream")
         .setDescription(SITE_URL);
-      await interaction.reply({ embeds: [embed] });
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setLabel("🌐 Site RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL),
+        new ButtonBuilder().setLabel("💬 Rejoindre le Discord").setStyle(ButtonStyle.Link).setURL("https://discord.gg/AspsuAy7DH")
+      );
+      await interaction.reply({ embeds: [embed], components: [row] });
       return;
     }
     if (interaction.commandName === "statut") {
