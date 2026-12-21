@@ -1861,3 +1861,70 @@ body.theme-christmas .background-effects::before {
     .discord-button { padding: 8px 10px; }
     .discord-button span { display: none; }
 }
+
+
+/* Bouton Discord — finition premium, placé près de Connexion */
+.header-right .discord-button {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 39px;
+    padding: 0 16px;
+    overflow: hidden;
+    border: 1px solid rgba(133, 147, 255, .48);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #5865f2 0%, #4752c4 58%, #3943a8 100%);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 850;
+    letter-spacing: .025em;
+    text-decoration: none;
+    box-shadow: 0 5px 18px rgba(88, 101, 242, .24), inset 0 1px 0 rgba(255,255,255,.2);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, filter .22s ease;
+}
+.header-right .discord-button::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 15%, rgba(255,255,255,.2) 48%, transparent 78%);
+    transform: translateX(-120%);
+    transition: transform .55s ease;
+}
+.header-right .discord-button i {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border-radius: 7px;
+    background: rgba(255,255,255,.16);
+    font-size: 14px;
+}
+.header-right .discord-button:hover {
+    transform: translateY(-2px);
+    border-color: rgba(190,198,255,.8);
+    filter: brightness(1.08);
+    box-shadow: 0 8px 25px rgba(88,101,242,.38), 0 0 0 3px rgba(88,101,242,.10);
+}
+.header-right .discord-button:hover::before { transform: translateX(120%); }
+.header-right .discord-button:active { transform: translateY(0) scale(.98); }
+.header-right .discord-button:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 3px;
+}
+@media (max-width: 720px) {
+    .header-right .discord-button {
+        min-width: 39px;
+        min-height: 39px;
+        padding: 0 10px;
+        border-radius: 11px;
+    }
+    .header-right .discord-button span { display: inline; }
+}
+@media (max-width: 420px) {
+    .header-right .discord-button { width: 39px; padding: 0; }
+    .header-right .discord-button span { display: none; }
+}
