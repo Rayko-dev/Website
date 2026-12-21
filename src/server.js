@@ -672,7 +672,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  const match = pathname.match(/^\\/api\\/download\\/([a-f0-9-]+)(?:\\/(status|file))?$/i);
+  const match = pathname.match(/^\/api\/download\/([a-f0-9-]+)(?:\/(status|file))?$/i);
   if (match) {
     const [, id, action] = match;
     const user = currentUser(req);
