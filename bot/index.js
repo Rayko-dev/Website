@@ -75,12 +75,14 @@ async function createRaykoServer(interaction) {
 
   const publicRead = [
     { id: everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory], deny: [PermissionFlagsBits.SendMessages] },
+    { id: unverified.id, deny: [PermissionFlagsBits.ViewChannel] },
     { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
     { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
     { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
   ];
   const publicChat = [
     { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: unverified.id, deny: [PermissionFlagsBits.ViewChannel] },
     { id: verified.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] },
     { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
     { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
@@ -117,17 +119,10 @@ async function createRaykoServer(interaction) {
   const verifyChannel = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "🔐・vérification");
   if (verifyChannel) {
     const verifyRecent = await verifyChannel.messages.fetch({ limit: 30 }).catch(() => null);
-    const hasPanel = verifyRecent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "🔐 Vérification RaykoStream"));
-    if (!hasPanel) {
-      const verifyEmbed = new EmbedBuilder()
-        .setColor(0x8b5cf6)
-        .setTitle("🔐 Vérification RaykoStream")
-        .setDescription("Bienvenue ! Pour accéder au serveur, clique sur le bouton ci-dessous et réponds au petit calcul généré spécialement pour toi.\n\n• 3 essais maximum\n• Le captcha expire après 5 minutes\n• Aucune donnée personnelle demandée")
-        .setFooter({ text: "RaykoStream • Protection anti-bots" });
-      const verifyRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("rayko_verify_start").setLabel("🔐 Vérifier mon compte").setStyle(ButtonStyle.Primary)
-      );
-      await verifyChannel.send({ embeds: [verifyEmbed], components: [verifyRow] });
+    for (const msg of verifyRecent?.values() || []) {
+      if (msg.author.id === client.user.id && msg.embeds.some(e => e.title === "🔐 Vérification RaykoStream")) {
+        await msg.delete().catch(() => {});
+      }
     }
   }
 
@@ -136,7 +131,7 @@ async function createRaykoServer(interaction) {
   await textChannel("🔗・liens-raykostream", info, publicRead);
   await textChannel("🔗・url", info, publicRead);
   const honeypotChannel = await textChannel("🍯・honeypot", info, [
-    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
     { id: unverified.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
     { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
     { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
@@ -169,9 +164,14 @@ async function createRaykoServer(interaction) {
   ]);
   await textChannel("🛡️・staff-chat", staffCat, staffOnly);
   await textChannel("📋・logs-staff", staffCat, staffOnly);
-  await voiceChannel("🎙️・Général", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
-  await voiceChannel("🎮・Gaming", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
-  await voiceChannel("☕・Chill", voice, memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] })));
+  const voiceAccess = [
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: unverified.id, deny: [PermissionFlagsBits.ViewChannel] },
+    ...memberAccess.map(id => ({ id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] }))
+  ];
+  await voiceChannel("🎙️・Général", voice, voiceAccess);
+  await voiceChannel("🎮・Gaming", voice, voiceAccess);
+  await voiceChannel("☕・Chill", voice, voiceAccess);
   await voiceChannel("🔐・Vocal staff", staffCat, staffOnly);
 
   const rulesEmbed = new EmbedBuilder()
@@ -255,13 +255,25 @@ client.on("guildMemberAdd", async (member) => {
     await member.send({ embeds: [welcomeDm], components: [welcomeRow] }).catch(error => {
       console.log("Message privé de bienvenue impossible pour " + member.user.tag + " : " + error.message);
     });
-    const arrival = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "📥・arrivées");
-    if (arrival) await arrival.send({ embeds: [new EmbedBuilder().setColor(0x8b5cf6).setTitle("📥 Nouveau membre").setDescription(`Bienvenue ${member} ! Passe par le salon de vérification pour accéder au serveur.`).setThumbnail(member.user.displayAvatarURL()).setTimestamp()] });
     const verify = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "🔐・vérification");
     if (verify) {
-      const embed = new EmbedBuilder().setColor(0x8b5cf6).setTitle("🔐 Vérifie que tu es humain").setDescription(`Bienvenue ${member} ! Clique ci-dessous puis réponds au calcul généré spécialement pour toi.\n\n• 3 essais maximum\n• Expiration après 5 minutes\n• Aucune donnée personnelle demandée`).setFooter({ text: "RaykoStream • Protection anti-bots" });
-      const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("rayko_verify_start").setLabel("🔐 Vérifier mon compte").setStyle(ButtonStyle.Primary));
-      await verify.send({ content: `${member}`, embeds: [embed], components: [row] });
+      const thread = await verify.threads.create({
+        name: "🔐・captcha-" + member.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 70),
+        type: ChannelType.PrivateThread,
+        invitable: false,
+        autoArchiveDuration: 1440,
+        reason: "Vérification privée de " + member.user.tag
+      });
+      await thread.members.add(member.id);
+      const embed = new EmbedBuilder()
+        .setColor(0x8b5cf6)
+        .setTitle("🔐 Vérifie que tu es humain")
+        .setDescription("Bienvenue ! Clique sur le bouton ci-dessous puis réponds au calcul généré spécialement pour toi.\\n\\n• 3 essais maximum\\n• Expiration après 5 minutes\\n• Aucune donnée personnelle demandée")
+        .setFooter({ text: "RaykoStream • Vérification privée" });
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("rayko_verify_start").setLabel("🔐 Vérifier mon compte").setStyle(ButtonStyle.Primary)
+      );
+      await thread.send({ embeds: [embed], components: [row] });
     }
   } catch (error) { console.error("Erreur arrivée membre:", error.message); }
 });
@@ -453,6 +465,11 @@ client.on("interactionCreate", async (interaction) => {
 
 
   if (interaction.isButton() && interaction.customId === "rayko_verify_start") {
+    const unverifiedRole = interaction.guild?.roles.cache.find(role => role.name === "🔒・Non vérifié");
+    if (!interaction.guild || interaction.channel?.type !== ChannelType.PrivateThread || !interaction.member?.roles?.cache?.has(unverifiedRole?.id)) {
+      await interaction.reply({ content: "Cette vérification ne t'est pas destinée.", ephemeral: true });
+      return;
+    }
     const a = Math.floor(Math.random() * 8) + 2;
     const b = Math.floor(Math.random() * 8) + 2;
     const op = Math.random() < 0.5 ? "+" : "×";
@@ -485,6 +502,18 @@ client.on("interactionCreate", async (interaction) => {
     try {
       if (verified) await interaction.member.roles.add(verified, "Captcha RaykoStream réussi");
       if (unverified) await interaction.member.roles.remove(unverified, "Captcha RaykoStream réussi");
+      const arrival = interaction.guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "📥・arrivées");
+      if (arrival) {
+        await arrival.send({
+          embeds: [new EmbedBuilder()
+            .setColor(0x8b5cf6)
+            .setTitle("💜 Nouveau membre vérifié !")
+            .setDescription(`Bienvenue ${interaction.member} ! N’hésite pas à consulter le **📜・règlement**, à découvrir les salons et à profiter de RaykoStream ! ✨`)
+            .setThumbnail(interaction.user.displayAvatarURL())
+            .setFooter({ text: "RaykoStream • Heureux de t'accueillir !" })
+            .setTimestamp()]
+        });
+      }
       await interaction.reply({ content: "✅ Captcha validé ! Bienvenue dans RaykoStream 💜", ephemeral: true });
     } catch (error) {
       await interaction.reply({ content: "Je n’ai pas pu attribuer le rôle. Vérifie la permission Gérer les rôles et la hiérarchie du bot.", ephemeral: true });
