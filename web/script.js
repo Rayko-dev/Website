@@ -1072,7 +1072,7 @@ function renderLiveGrid() {
                 data-name="${escapeHTML(name)}"
                 data-index="${index}">
                 <div class="live-logo-container"
-                    style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:15px;background:linear-gradient(160deg,#141220,#0d0b14);position:relative;overflow:hidden;">
+                    style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:15px;position:relative;overflow:hidden;">
                     <span class="live-logo-fallback">${escapeHTML(initials)}</span>
                     <img src="${escapeHTML(localLogo)}" data-fallback="${escapeHTML(logo)}" alt="${escapeHTML(name)}"
                         style="position:relative;z-index:1;max-width:100%;max-height:100%;object-fit:contain;" loading="lazy"
