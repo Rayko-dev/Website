@@ -275,8 +275,14 @@ const server = http.createServer(async (req, res) => {
         const admin = isAdmin(req, user);
         const ip = getClientIp(req);
         if (!user) return send(res, 200, { authenticated: false, username: null, role: admin ? "admin" : "member", ip });
+        if (user.vipExpiresAt && new Date(user.vipExpiresAt).getTime() <= Date.now() && user.role !== "admin") {
+          user.paid = false;
+          if (user.role === "vip") user.role = "member";
+          user.vipExpiresAt = null;
+          writeUsers(getUsers());
+        }
         const role = admin ? "admin" : user.role;
-        return send(res, 200, { authenticated: true, username: user.username, role, ip, adminIps: ADMIN_IPS, paid: !!user.paid, banned: !!user.banned, banReason: user.banReason || "", banUntil: user.banUntil || null });
+        return send(res, 200, { authenticated: true, username: user.username, role, ip, adminIps: ADMIN_IPS, paid: !!user.paid, vipExpiresAt: user.vipExpiresAt || null, banned: !!user.banned, banReason: user.banReason || "", banUntil: user.banUntil || null });
       }
       if (req.method === "GET" && pathname === "/api/admin/users") {
         console.log("[Admin/users] Authorization header:", req.headers["authorization"]);
@@ -427,7 +433,7 @@ const server = http.createServer(async (req, res) => {
           if (cap.status === "COMPLETED") {
             const users = getUsers();
             const u = users.find(x => x.username === user.username);
-            if (u) { u.paid = true; u.role = "vip"; writeUsers(users); }
+            if (u) { const base = u.vipExpiresAt && new Date(u.vipExpiresAt).getTime() > Date.now() ? new Date(u.vipExpiresAt) : new Date(); base.setMonth(base.getMonth() + 1); u.paid = true; u.role = "vip"; u.vipExpiresAt = base.toISOString(); writeUsers(users); }
             return send(res, 200, { paid: true });
           }
           return send(res, 200, { paid: false, status: cap.status });
@@ -441,8 +447,10 @@ const server = http.createServer(async (req, res) => {
         const users = getUsers();
         const u = users.find(x => x.username === username);
         if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
-        u.paid = true; u.role = "vip"; writeUsers(users);
-        return send(res, 200, { ok: true, username });
+        const base = u.vipExpiresAt && new Date(u.vipExpiresAt).getTime() > Date.now() ? new Date(u.vipExpiresAt) : new Date();
+        base.setMonth(base.getMonth() + 1);
+        u.paid = true; u.role = "vip"; u.vipExpiresAt = base.toISOString(); writeUsers(users);
+        return send(res, 200, { ok: true, username, vipExpiresAt: u.vipExpiresAt });
       }
       if (req.method === "POST" && pathname === "/api/payment/notify") {
         const user = currentUser(req);
