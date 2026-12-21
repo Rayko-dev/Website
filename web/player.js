@@ -417,13 +417,13 @@ window.RaykoUI = (() => {
             e.stopPropagation(); // évite que le gestionnaire global rejoue la même touche
             if (k === "escape" && pseudoFs) { exitFs(); }
             else if (e.code === "Space" || k === "k") { e.preventDefault(); toggle(); }
-            else if (k === "arrowright" || k === "l") { e.preventDefault(); seekBy(k === "l" ? 10 : 5); }
-            else if (k === "arrowleft" || k === "j") { e.preventDefault(); seekBy(k === "j" ? -10 : -5); }
+            else if (!root.classList.contains("ry-live") && (k === "arrowright" || k === "l")) { e.preventDefault(); seekBy(k === "l" ? 10 : 5); }
+            else if (!root.classList.contains("ry-live") && (k === "arrowleft" || k === "j")) { e.preventDefault(); seekBy(k === "j" ? -10 : -5); }
             else if (k === "arrowup") { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); video.muted = false; flash(Math.round(video.volume * 100) + "%"); }
             else if (k === "arrowdown") { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); flash(Math.round(video.volume * 100) + "%"); }
             else if (k === "m") { video.muted = !video.muted; }
             else if (k === "f") { e.preventDefault(); toggleFs(); }
-            else if (/^[0-9]$/.test(k) && dur()) { video.currentTime = dur() * Number(k) / 10; }
+            else if (!root.classList.contains("ry-live") && /^[0-9]$/.test(k) && dur()) { video.currentTime = dur() * Number(k) / 10; }
             showUI();
         });
 
