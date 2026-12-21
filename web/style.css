@@ -1453,3 +1453,75 @@ body.theme-light .auth-modal .form-group label{color:#303744!important}
 body.theme-light .auth-modal .form-group input{color:#17191f!important}
 body.theme-light .auth-modal .form-group input::placeholder{color:#858c98!important}
 body.theme-light .auth-modal .modal-close{color:#303744!important;background:#e8eaf0!important}
+
+
+/* FIX GLOBAL — authentification cohérente sur accueil, catalogue et direct */
+.auth-modal{
+  position:relative;isolation:isolate;overflow:hidden;
+  width:min(100%,470px);max-width:470px;max-height:min(90vh,760px);
+  overflow-y:auto;box-sizing:border-box;padding:30px;
+}
+.auth-modal .auth-brand{display:flex;align-items:center;gap:14px;min-width:0;margin:0 0 24px;padding-right:28px}
+.auth-modal .auth-brand>div:last-child{min-width:0}
+.auth-modal .auth-brand-mark{
+  flex:0 0 58px!important;width:58px!important;height:58px!important;
+  min-width:58px;display:grid;place-items:center;overflow:hidden;
+  border-radius:17px;
+}
+.auth-modal .auth-brand-mark img{
+  display:block!important;width:42px!important;height:42px!important;
+  max-width:42px!important;max-height:42px!important;object-fit:contain!important;
+}
+.auth-modal .auth-brand h2{font-size:clamp(20px,4vw,27px);line-height:1.16}
+.auth-modal .auth-brand p{font-size:12px;line-height:1.5}
+.auth-modal .auth-panels,.auth-modal .auth-panel,.auth-modal form{width:100%;min-width:0}
+.auth-modal .auth-panel:not(.active){display:none!important}
+.auth-modal .auth-panel.active{display:block}
+.auth-modal .form-group{min-width:0;margin-bottom:15px}
+.auth-modal .auth-input-wrap{width:100%;box-sizing:border-box}
+.auth-modal .auth-input-wrap input{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.auth-modal .auth-submit{width:100%;box-sizing:border-box}
+@media(max-width:520px){
+ .auth-modal{padding:24px 18px;max-height:92vh}
+ .auth-modal .auth-brand{gap:10px;padding-right:22px}
+ .auth-modal .auth-brand-mark{flex-basis:48px!important;width:48px!important;height:48px!important;min-width:48px}
+ .auth-modal .auth-brand-mark img{width:35px!important;height:35px!important;max-width:35px!important;max-height:35px!important}
+}
+
+/* Thème Noël : derniers éléments qui conservaient la palette violette */
+body.theme-christmas .back-button{
+  background:linear-gradient(110deg,#a52b36,#145c3b)!important;
+  border:1px solid #d5ad55!important;color:#fff8e9!important;
+}
+body.theme-christmas .back-button:hover{
+  background:linear-gradient(110deg,#b73540,#1b7048)!important;
+  border-color:#f1d58a!important;color:#fff!important;
+}
+body.theme-christmas .live-logo-container{
+  background:linear-gradient(145deg,#153b29,#081b12)!important;
+  border:1px solid rgba(232,196,116,.22)!important;
+}
+body.theme-christmas .live-logo-fallback{
+  color:#e8c474!important;text-shadow:0 2px 10px rgba(213,173,85,.2)!important;
+  background:radial-gradient(circle at 50% 45%,rgba(213,173,85,.09),transparent 68%)!important;
+}
+body.theme-christmas .live-card:hover .live-logo-container{border-color:rgba(232,196,116,.55)!important}
+body.theme-christmas .blur-toggle,
+body.theme-christmas .filter-btn.disabled{
+  background:rgba(20,92,59,.2)!important;border-color:rgba(232,196,116,.28)!important;
+  color:#e5dfcf!important;
+}
+body.theme-christmas .blur-toggle:hover,
+body.theme-christmas .blur-toggle[aria-pressed="true"]{
+  background:rgba(165,43,54,.35)!important;border-color:#d5ad55!important;color:#fff8e9!important;
+}
+body.theme-christmas .payment-btn:first-of-type{background:linear-gradient(110deg,#a52b36,#145c3b)!important;border:1px solid #d5ad55!important}
+body.theme-christmas .payment-btn.secondary{background:#145c3b!important;border:1px solid #d5ad55!important}
+body.theme-christmas .modal:not(.auth-modal){background:#102d20!important;border-color:rgba(232,196,116,.32)!important;color:#fff8e9!important}
+body.theme-christmas .modal-close:hover{background:rgba(165,43,54,.45)!important;color:#fff8e9!important}
+body.theme-christmas .form-group input:focus{border-color:#d5ad55!important;box-shadow:0 0 0 2px rgba(213,173,85,.15)!important}
+body.theme-christmas .account-avatar-large{background:linear-gradient(135deg,#a52b36,#145c3b)!important;border:1px solid #d5ad55}
+body.theme-christmas .account-role.admin{color:#e8c474!important}
+body.theme-light .back-button{background:#fff!important;border-color:#d5d9e1!important;color:#303744!important}
+body.theme-light .live-logo-container{background:linear-gradient(145deg,#fff,#edf0f3)!important;border-color:#d5d9e1!important}
+body.theme-light .live-logo-fallback{color:#303744!important;background:radial-gradient(circle at 50% 45%,rgba(48,55,68,.06),transparent 68%)!important}
