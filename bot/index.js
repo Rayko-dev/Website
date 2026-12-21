@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes, PermissionFlagsBits, ChannelType } = require("discord.js");
+const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes, PermissionFlagsBits, ChannelType, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 const http = require("node:http");
 const fs = require("fs");
 const path = require("path");
@@ -11,7 +11,8 @@ const CONFIG_FILE = path.join(__dirname, "botconfig.json");
 function loadConfig() { try { return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (_) { return {}; } }
 function saveConfig(cfg) { try { fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2)); } catch (_) {} }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+const captchaChallenges = new Map();
 let NOTIFY_CHANNEL = loadConfig().notifyChannel || process.env.NOTIFY_CHANNEL_ID || "1333125256445038773";
 const SITE_URL = (process.env.SITE_URL || "https://raykowebsite.site").replace(/\/$/, "");
 const BOT_SECRET = process.env.BOT_SECRET || "";
@@ -26,7 +27,9 @@ async function createRaykoServer(interaction) {
     { name: "🛡️・Admin", color: 0xe74c3c, permissions: [PermissionFlagsBits.ManageGuild, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageMessages, PermissionFlagsBits.KickMembers, PermissionFlagsBits.BanMembers, PermissionFlagsBits.ModerateMembers, PermissionFlagsBits.ViewAuditLog] },
     { name: "🔨・Modérateur", color: 0x3498db, permissions: [PermissionFlagsBits.ManageMessages, PermissionFlagsBits.KickMembers, PermissionFlagsBits.ModerateMembers, PermissionFlagsBits.ViewAuditLog] },
     { name: "💜・VIP", color: 0x9b59b6, permissions: [] },
-    { name: "👤・Membre", color: 0x95a5a6, permissions: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] }
+    { name: "👤・Membre", color: 0x95a5a6, permissions: [] },
+    { name: "✅・Membre vérifié", color: 0x2ecc71, permissions: [] },
+    { name: "🔒・Non vérifié", color: 0x7f8c8d, permissions: [] }
   ];
   const roleMap = {};
   for (const roleData of roles) {
@@ -46,8 +49,10 @@ async function createRaykoServer(interaction) {
   const mod = roleMap["🔨・Modérateur"];
   const vip = roleMap["💜・VIP"];
   const member = roleMap["👤・Membre"];
+  const verified = roleMap["✅・Membre vérifié"];
+  const unverified = roleMap["🔒・Non vérifié"];
   const supportStaff = [everyone.id, owner.id, admin.id, mod.id];
-  const memberAccess = [everyone.id, owner.id, admin.id, mod.id, vip.id, member.id];
+  const memberAccess = [owner.id, admin.id, mod.id, vip.id, verified.id];
 
   async function category(name, overwrites = []) {
     let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === name);
@@ -72,7 +77,8 @@ async function createRaykoServer(interaction) {
     { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
   ];
   const publicChat = [
-    { id: everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] },
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: verified.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] },
     { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
     { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
     { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
@@ -96,9 +102,26 @@ async function createRaykoServer(interaction) {
   const staffCat = await category("🔒・STAFF", staffOnly);
 
   await textChannel("👋・bienvenue", info, publicRead);
+  await textChannel("📥・arrivées", info, publicRead);
+  await textChannel("📤・départs", info, publicRead);
+  await textChannel("🔐・vérification", info, [
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: unverified.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
+    { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
+  ]);
   const rules = await textChannel("📜・règlement", info, publicRead);
   await textChannel("📢・annonces", info, publicRead);
   await textChannel("🔗・liens-raykostream", info, publicRead);
+  await textChannel("🔗・url", info, publicRead);
+  await textChannel("🍯・honeypot", info, [
+    { id: everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: unverified.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+    { id: owner.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
+    { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
+    { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
+  ]);
   await textChannel("💬・général", community, publicChat);
   await textChannel("🎬・clips-et-partages", community, publicChat);
   await textChannel("🆘・aide-et-support", community, publicChat);
@@ -143,24 +166,62 @@ async function createRaykoServer(interaction) {
   const linkChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "🔗・liens-raykostream");
   if (linkChannel && linkChannel.topic !== "Site officiel : " + SITE_URL) await linkChannel.setTopic("Site officiel : " + SITE_URL);
   const welcomeChannel = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === "👋・bienvenue");
+  const welcomeEmbed = new EmbedBuilder().setColor(0x8b5cf6).setTitle("💜 Enjoooy !").setDescription("Bienvenue dans la communauté RaykoStream ! Installe-toi, passe la vérification et profite du serveur ✨").setFooter({ text: "RaykoStream • Amuse-toi bien !" });
   const siteEmbed = new EmbedBuilder()
     .setColor(0x8b5cf6)
-    .setTitle("💜 Bienvenue sur RaykoStream")
-    .setDescription("Retrouve le site officiel, découvre les nouveautés et échange avec la communauté !")
-    .addFields({ name: "🌐 Site officiel", value: SITE_URL })
-    .setFooter({ text: "RaykoStream • La communauté" });
+    .setTitle("💜 RaykoStream • Le site officiel")
+    .setDescription("Retrouve toute l’expérience RaykoStream au même endroit ! Ouvre le site pour découvrir la plateforme, suivre les nouveautés et profiter de la communauté.")
+    .addFields({ name: "🌐 Adresse officielle", value: "[ " + SITE_URL + " ](" + SITE_URL + ")" })
+    .setFooter({ text: "RaykoStream • L’aventure continue en ligne" });
   const siteRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setLabel("Regarder RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
   );
-  for (const ch of [welcomeChannel, linkChannel]) {
+  if (welcomeChannel) {
+    const recent = await welcomeChannel.messages.fetch({ limit: 10 }).catch(() => null);
+    if (!recent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "💜 Enjoooy !"))) await welcomeChannel.send({ embeds: [welcomeEmbed] });
+  }
+  for (const name of ["🔗・url", "🔗・liens-raykostream"]) {
+    const ch = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === name);
     if (!ch) continue;
     const recent = await ch.messages.fetch({ limit: 10 }).catch(() => null);
-    const alreadyPosted = recent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "💜 Bienvenue sur RaykoStream"));
-    if (!alreadyPosted) await ch.send({ embeds: [siteEmbed], components: [siteRow] });
+    if (!recent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "💜 RaykoStream • Le site officiel"))) await ch.send({ embeds: [siteEmbed], components: [siteRow] });
   }
 
-  return { roles: Object.keys(roleMap).length, channels: 14 };
+  return { roles: Object.keys(roleMap).length, channels: 19 };
 }
+
+
+client.on("guildMemberAdd", async (member) => {
+  try {
+    const guild = member.guild;
+    let unverified = guild.roles.cache.find(role => role.name === "🔒・Non vérifié");
+    if (!unverified) unverified = await guild.roles.create({ name: "🔒・Non vérifié", color: 0x7f8c8d, permissions: [] });
+    const verified = guild.roles.cache.find(role => role.name === "✅・Membre vérifié");
+    if (verified) await member.roles.remove(verified).catch(() => {});
+    await member.roles.add(unverified, "Nouveau membre en attente du captcha");
+    const arrival = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "📥・arrivées");
+    if (arrival) await arrival.send({ embeds: [new EmbedBuilder().setColor(0x8b5cf6).setTitle("📥 Nouveau membre").setDescription(`Bienvenue ${member} ! Passe par le salon de vérification pour accéder au serveur.`).setThumbnail(member.user.displayAvatarURL()).setTimestamp()] });
+    const verify = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "🔐・vérification");
+    if (verify) {
+      const embed = new EmbedBuilder().setColor(0x8b5cf6).setTitle("🔐 Vérifie que tu es humain").setDescription(`Bienvenue ${member} ! Clique ci-dessous puis réponds au calcul généré spécialement pour toi.\n\n• 3 essais maximum\n• Expiration après 5 minutes\n• Aucune donnée personnelle demandée`).setFooter({ text: "RaykoStream • Protection anti-bots" });
+      const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("rayko_verify_start").setLabel("🔐 Vérifier mon compte").setStyle(ButtonStyle.Primary));
+      await verify.send({ content: `${member}`, embeds: [embed], components: [row] });
+    }
+  } catch (error) { console.error("Erreur arrivée membre:", error.message); }
+});
+
+client.on("guildMemberRemove", async (member) => {
+  const departures = member.guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "📤・départs");
+  if (departures) await departures.send({ embeds: [new EmbedBuilder().setColor(0xef4444).setTitle("📤 Un membre est parti").setDescription(`**${member.user.tag}** a quitté RaykoStream.`).setThumbnail(member.user.displayAvatarURL()).setTimestamp()] }).catch(() => {});
+});
+
+client.on("messageCreate", async (message) => {
+  if (!message.guild || message.author.bot || message.channel.name !== "🍯・honeypot") return;
+  try {
+    await message.guild.members.ban(message.author.id, { reason: "Honeypot anti-bot RaykoStream — bannissement automatique" });
+    console.log(`Honeypot: ${message.author.tag} banni de ${message.guild.name}`);
+  } catch (error) { console.error("Échec ban honeypot:", error.message); }
+});
 
 client.once("ready", async () => {
   console.log(`Bot RaykoStream connecté en tant que ${client.user.tag}`);
@@ -283,7 +344,10 @@ client.on("interactionCreate", async (interaction) => {
         const row = new ActionRowBuilder().addComponents(
           new ButtonBuilder().setLabel("🌐 Ouvrir RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
         );
-        await urlChannel.send({ embeds: [embed], components: [row] });
+        for (const targetName of ["🔗・url", "🔗・liens-raykostream"]) {
+          const target = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === targetName);
+          if (target) await target.send({ embeds: [embed], components: [row] });
+        }
         await interaction.editReply({ content: "✅ Le salon <#" + urlChannel.id + "> est prêt et le lien officiel a été publié avec un embed et un bouton." });
       } catch (error) {
         console.error("Erreur /lien:", error);
@@ -315,6 +379,47 @@ client.on("interactionCreate", async (interaction) => {
       let m = getMoney();
       if (action === "add") { m += montant; setMoney(m); await interaction.reply(`➕ ${montant}€ ajouté. Total : **${m.toFixed(2)}€**`); }
       else { m -= montant; setMoney(m); await interaction.reply(`➖ ${montant}€ retiré. Total : **${m.toFixed(2)}€**`); }
+    }
+    return;
+  }
+
+
+  if (interaction.isButton() && interaction.customId === "rayko_verify_start") {
+    const a = Math.floor(Math.random() * 8) + 2;
+    const b = Math.floor(Math.random() * 8) + 2;
+    const op = Math.random() < 0.5 ? "+" : "×";
+    const answer = String(op === "+" ? a + b : a * b);
+    captchaChallenges.set(interaction.user.id + ":" + interaction.guildId, { answer, expires: Date.now() + 5 * 60 * 1000, attempts: 0 });
+    const modal = new ModalBuilder().setCustomId("rayko_verify_modal").setTitle("Vérification RaykoStream");
+    const field = new TextInputBuilder().setCustomId("captcha_answer").setLabel(`Combien font ${a} ${op} ${b} ?`).setStyle(TextInputStyle.Short).setPlaceholder("Ta réponse").setRequired(true).setMaxLength(4);
+    modal.addComponents(new ActionRowBuilder().addComponents(field));
+    await interaction.showModal(modal);
+    return;
+  }
+
+  if (interaction.isModalSubmit() && interaction.customId === "rayko_verify_modal") {
+    const key = interaction.user.id + ":" + interaction.guildId;
+    const challenge = captchaChallenges.get(key);
+    if (!challenge || challenge.expires < Date.now()) {
+      captchaChallenges.delete(key);
+      await interaction.reply({ content: "⌛ Captcha expiré. Clique à nouveau sur Vérifier.", ephemeral: true });
+      return;
+    }
+    if (interaction.fields.getTextInputValue("captcha_answer").trim() !== challenge.answer) {
+      challenge.attempts++;
+      if (challenge.attempts >= 3) captchaChallenges.delete(key);
+      await interaction.reply({ content: challenge.attempts >= 3 ? "❌ 3 erreurs. Relance le captcha avec le bouton." : `❌ Mauvaise réponse. Il reste ${3 - challenge.attempts} essai(s). Relance le captcha avec le bouton.`, ephemeral: true });
+      return;
+    }
+    captchaChallenges.delete(key);
+    const verified = interaction.guild.roles.cache.find(role => role.name === "✅・Membre vérifié");
+    const unverified = interaction.guild.roles.cache.find(role => role.name === "🔒・Non vérifié");
+    try {
+      if (verified) await interaction.member.roles.add(verified, "Captcha RaykoStream réussi");
+      if (unverified) await interaction.member.roles.remove(unverified, "Captcha RaykoStream réussi");
+      await interaction.reply({ content: "✅ Captcha validé ! Bienvenue dans RaykoStream 💜", ephemeral: true });
+    } catch (error) {
+      await interaction.reply({ content: "Je n’ai pas pu attribuer le rôle. Vérifie la permission Gérer les rôles et la hiérarchie du bot.", ephemeral: true });
     }
     return;
   }
