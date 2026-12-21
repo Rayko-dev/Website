@@ -341,7 +341,7 @@ client.once("ready", async () => {
     githubPollBusy = true;
     try {
       const response = await fetch("https://api.github.com/repos/" + GITHUB_REPO + "/commits?sha=" + GITHUB_BRANCH + "&per_page=20", {
-        headers: { "Accept": "application/vnd.github+json", "User-Agent": "RaykoStream-Discord-Bot" }
+        headers: { "Accept": "application/vnd.github+json", "User-Agent": "RaykoStream-Discord-Bot", ...(process.env.GITHUB_TOKEN ? { "Authorization": "Bearer " + process.env.GITHUB_TOKEN } : {}) }
       });
       if (!response.ok) throw new Error("GitHub API " + response.status);
       const commits = await response.json();
@@ -385,7 +385,7 @@ client.once("ready", async () => {
     }
   };
   setTimeout(checkGitHubPushes, 5000);
-  setInterval(checkGitHubPushes, 30000);
+  setInterval(checkGitHubPushes, 1000);
 
   setInterval(async () => {
     try {
