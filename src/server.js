@@ -212,7 +212,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname.startsWith("/api/auth/") || pathname.startsWith("/api/admin/") || pathname.startsWith("/api/payment/")) {
     try {
       const ban = isBanned(req, currentUser(req));
-      if (ban && pathname !== "/api/auth/logout") return send(res, 403, { error: ban.reason, banned: true });
+      if (ban && pathname !== "/api/auth/logout" && pathname !== "/api/auth/me") return send(res, 403, { error: ban.reason, banned: true });
 
       if (req.method === "POST" && pathname === "/api/auth/register") {
         const body = await readBody(req);
@@ -243,8 +243,9 @@ const server = http.createServer(async (req, res) => {
         if (u.banned) {
           const until = u.banUntil ? new Date(u.banUntil) : null;
           if (!until || now < until) {
-            const remaining = until ? Math.ceil((until - now) / 1000 / 60 / 60) : 0;
-            return send(res, 403, { error: "Compte banni.", banned: true, reason: u.banReason || "Aucune raison donnée.", remainingHours: remaining, banUntil: u.banUntil });
+            const token = crypto.randomBytes(24).toString("hex");
+            const sessions = getSessions(); sessions[token] = u.username; writeSessions(sessions);
+            return send(res, 200, { token, username: u.username, role: isAdmin(req, u) ? "admin" : u.role, banned: true, reason: u.banReason || "Aucune raison donnée.", banUntil: u.banUntil });
           }
           u.banned = false; u.banReason = ""; u.banUntil = null;
         }
@@ -275,7 +276,7 @@ const server = http.createServer(async (req, res) => {
         const ip = getClientIp(req);
         if (!user) return send(res, 200, { authenticated: false, username: null, role: admin ? "admin" : "member", ip });
         const role = admin ? "admin" : user.role;
-        return send(res, 200, { authenticated: true, username: user.username, role, ip, adminIps: ADMIN_IPS, paid: !!user.paid });
+        return send(res, 200, { authenticated: true, username: user.username, role, ip, adminIps: ADMIN_IPS, paid: !!user.paid, banned: !!user.banned, banReason: user.banReason || "", banUntil: user.banUntil || null });
       }
       if (req.method === "GET" && pathname === "/api/admin/users") {
         console.log("[Admin/users] Authorization header:", req.headers["authorization"]);
