@@ -130,6 +130,7 @@ const STATE = {
     liveTotalPages: 1,
     downloadJob: null,
     downloadCancelled: false,
+    downloadController: null,
     explorerPage: 1,
     explorerTotalPages: 1,
     explorerFilter: "trending",
@@ -1841,10 +1842,17 @@ function setDownloadProgress(p, title, msg) {
     document.getElementById("downloadProgressMessage").textContent = msg;
 }
 
-async function fetchEpisodeStream(season, episode) {
-    const id = getCurrentMediaId(); if (!id) throw new Error("Fiche introuvable.");
-    const r = await apiRequest(CONFIG.ENDPOINTS.EPISODE(id, season, episode)); const url = getStreamUrl(r);
-    if (!url) throw new Error(`Aucune source pour S${season}E${episode}.`); return url;
+async function fetchEpisodeStream(season, episode, signal) {
+    const id = getCurrentMediaId();
+    if (!id) throw new Error("Fiche introuvable.");
+    const response = await fetch(CONFIG.API_BASE + CONFIG.ENDPOINTS.EPISODE(id, season, episode), {
+        headers: { Accept: "application/json" }, signal
+    });
+    if (!response.ok) throw new Error("Impossible de récupérer la source (HTTP " + response.status + ").");
+    const data = await response.json();
+    const url = getStreamUrl(data);
+    if (!url) throw new Error("Aucune source autorisée pour S" + season + "E" + episode + ".");
+    return url;
 }
 
 function safeDownloadName(v) {
@@ -1852,38 +1860,105 @@ function safeDownloadName(v) {
 }
 
 async function downloadOneEpisode(season, episode, index, total) {
-    const url = await fetchEpisodeStream(season, episode); if (STATE.downloadCancelled) throw new Error("Annulé.");
+    const signal = STATE.downloadController?.signal;
+    const url = await fetchEpisodeStream(season, episode, signal);
+    if (STATE.downloadCancelled) throw new Error("Annulé.");
     const mediaTitle = safeDownloadName(getMediaTitle(STATE.currentSheet));
-    const filename = `${mediaTitle}_S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}.mp4`;
-    const r = await fetch("/api/download", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ url, filename }) });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || `Erreur ${r.status}.`); }
-    const { id } = await r.json(); STATE.downloadJob = id;
+    const filename = mediaTitle + "_S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0") + ".mp4";
+    const response = await fetch("/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ url, filename }),
+        signal
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "Impossible de démarrer le téléchargement (HTTP " + response.status + ").");
+    if (!payload.id) throw new Error("Le serveur n'a pas renvoyé d'identifiant de téléchargement.");
+    const id = payload.id;
+    STATE.downloadJob = id;
 
-    let status;
-    while (!STATE.downloadCancelled) {
-        const sr = await fetch(`/api/download/${encodeURIComponent(id)}/status`, { headers: authHeaders() }); if (!sr.ok) throw new Error("Statut indisponible.");
-        status = await sr.json();
-        const cur = Number(status.percent) || 0; const global = ((index + cur / 100) / total) * 100;
-        setDownloadProgress(global, `Épisode ${index + 1}/${total} — S${season}E${episode}`, status.message || (status.state === "done" ? "Terminé." : "Conversion…"));
-        if (status.state === "error") throw new Error(status.error || "Échec.");
-        if (status.state === "done") break;
-        await new Promise(r => setTimeout(r, 700));
+    try {
+        while (!STATE.downloadCancelled) {
+            const statusResponse = await fetch("/api/download/" + encodeURIComponent(id) + "/status", {
+                headers: authHeaders(), cache: "no-store", signal
+            });
+            const status = await statusResponse.json().catch(() => ({}));
+            if (!statusResponse.ok) throw new Error(status.error || "Impossible de lire la progression.");
+            const current = Math.max(0, Math.min(100, Number(status.percent) || 0));
+            const global = ((index + current / 100) / total) * 100;
+            setDownloadProgress(global, "Épisode " + (index + 1) + "/" + total + " — S" + season + "E" + episode, status.message || "Téléchargement en cours…");
+            if (status.state === "error") throw new Error(status.error || "Le serveur n'a pas pu télécharger cet épisode.");
+            if (status.state === "done") break;
+            if (status.state === "cancelled") throw new Error("Téléchargement annulé.");
+            await new Promise(resolve => setTimeout(resolve, 800));
+        }
+        if (STATE.downloadCancelled) throw new Error("Annulé.");
+        const fileResponse = await fetch("/api/download/" + encodeURIComponent(id) + "/file", {
+            headers: authHeaders(), cache: "no-store", signal
+        });
+        if (!fileResponse.ok) {
+            const error = await fileResponse.json().catch(() => ({}));
+            throw new Error(error.error || "Le fichier final est indisponible.");
+        }
+        const blob = await fileResponse.blob();
+        if (!blob.size) throw new Error("Le fichier téléchargé est vide.");
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = filename;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+        setDownloadProgress(((index + 1) / total) * 100, "Épisode " + (index + 1) + "/" + total, "Fichier envoyé au navigateur.");
+    } finally {
+        if (STATE.downloadJob === id) STATE.downloadJob = null;
+        if (STATE.downloadCancelled) {
+            fetch("/api/download/" + encodeURIComponent(id), { method: "DELETE", headers: authHeaders() }).catch(() => {});
+        }
     }
-    if (STATE.downloadCancelled) { await fetch(`/api/download/${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders() }).catch(() => {}); throw new Error("Annulé."); }
-    const fr = await fetch(`/api/download/${encodeURIComponent(id)}/file`, { headers: authHeaders() }); if (!fr.ok) throw new Error("Fichier indisponible.");
-    const blob = await fr.blob(); const url2 = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url2; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url2), 30000); STATE.downloadJob = null;
 }
 
 async function downloadEpisodes(queue) {
-    if (STATE.downloadJob) { alert("Téléchargement en cours."); return; }
-    STATE.downloadCancelled = false; ensureDownloadPanel(); const total = queue.length;
+    if (!authToken) {
+        setDownloadProgress(0, "Connexion requise", "Connecte-toi pour télécharger tes épisodes.");
+        return;
+    }
+    if (STATE.downloadJob || STATE.downloadController) {
+        setDownloadProgress(0, "Téléchargement en cours", "Attends la fin ou annule le téléchargement actuel.");
+        return;
+    }
+    const cleanQueue = (Array.isArray(queue) ? queue : [])
+        .filter(item => Number.isInteger(Number(item?.season)) && Number.isInteger(Number(item?.episode)) && Number(item.season) >= 0 && Number(item.episode) >= 0)
+        .map(item => ({ season: Number(item.season), episode: Number(item.episode) }));
+    if (!cleanQueue.length) {
+        setDownloadProgress(0, "Aucun épisode", "Sélectionne au moins un épisode valide.");
+        return;
+    }
+    STATE.downloadCancelled = false;
+    STATE.downloadController = new AbortController();
+    ensureDownloadPanel();
+    const total = cleanQueue.length;
+    setDownloadProgress(0, "Préparation", total + " épisode(s) dans la file.");
     try {
-        for (let i = 0; i < total; i++) { if (STATE.downloadCancelled) break; await downloadOneEpisode(queue[i].season, queue[i].episode, i, total); }
-        if (!STATE.downloadCancelled) setDownloadProgress(100, "Terminé", `${total} épisode(s) téléchargé(s).`);
-    } catch (err) { setDownloadProgress(0, "Interrompu", err.message); } finally { STATE.downloadJob = null; }
+        for (let index = 0; index < total; index++) {
+            if (STATE.downloadCancelled) break;
+            await downloadOneEpisode(cleanQueue[index].season, cleanQueue[index].episode, index, total);
+        }
+        if (STATE.downloadCancelled) {
+            setDownloadProgress(0, "Annulé", "Le téléchargement a été arrêté.");
+        } else {
+            setDownloadProgress(100, "Terminé", total + " épisode(s) envoyé(s) au navigateur.");
+        }
+    } catch (error) {
+        const message = error?.name === "AbortError" ? "Téléchargement annulé." : (error?.message || "Erreur de téléchargement.");
+        setDownloadProgress(0, STATE.downloadCancelled ? "Annulé" : "Échec", message);
+    } finally {
+        STATE.downloadJob = null;
+        STATE.downloadController = null;
+        STATE.downloadCancelled = false;
+    }
 }
 
 async function playMovie(sheet, options = {}) {
