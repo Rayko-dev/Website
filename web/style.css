@@ -1753,3 +1753,37 @@ body.theme-christmas .background-effects::before {
 @media (prefers-reduced-motion: reduce) {
   .background-effects::before, .background-effects::after { animation: none !important; }
 }
+
+
+/* Optimisation maximale du fond animé : une seule couche, opacité uniquement */
+.background-effects {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: clip !important;
+  contain: strict;
+}
+.background-effects::before {
+  inset: 0 !important;
+  opacity: .48 !important;
+  filter: none !important;
+  transform: none !important;
+  background:
+    radial-gradient(ellipse 65% 32% at 15% 24%, rgba(139,92,246,.13), transparent 72%),
+    radial-gradient(ellipse 58% 28% at 85% 72%, rgba(34,211,238,.075), transparent 74%),
+    radial-gradient(ellipse 70% 30% at 52% 100%, rgba(168,85,247,.10), transparent 75%) !important;
+  animation: raykoAuroraOpacity 18s ease-in-out infinite alternate !important;
+  will-change: opacity;
+}
+.background-effects::after {
+  display: none !important;
+  animation: none !important;
+}
+@keyframes raykoAuroraOpacity {
+  from { opacity: .34; }
+  to { opacity: .58; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .background-effects::before { animation: none !important; opacity: .44 !important; }
+}
