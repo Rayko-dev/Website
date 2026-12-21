@@ -225,6 +225,16 @@ client.on("guildMemberAdd", async (member) => {
     const verified = guild.roles.cache.find(role => role.name === "✅・Membre vérifié");
     if (verified) await member.roles.remove(verified).catch(() => {});
     await member.roles.add(unverified, "Nouveau membre en attente du captcha");
+    const welcomeDm = new EmbedBuilder()
+      .setColor(0x8b5cf6)
+      .setTitle("💜 Enjoooy et bienvenue sur RaykoStream !")
+      .setDescription("Merci d'avoir rejoint notre communauté ! ✨\n\nPour accéder au serveur, rends-toi dans le salon **🔐・vérification** et passe le petit captcha.\n\nÀ très vite sur RaykoStream !")
+      .setThumbnail(guild.iconURL() || client.user.displayAvatarURL())
+      .setFooter({ text: "RaykoStream • Amuse-toi bien !" })
+      .setTimestamp();
+    await member.send({ embeds: [welcomeDm] }).catch(error => {
+      console.log("Message privé de bienvenue impossible pour " + member.user.tag + " : " + error.message);
+    });
     const arrival = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "📥・arrivées");
     if (arrival) await arrival.send({ embeds: [new EmbedBuilder().setColor(0x8b5cf6).setTitle("📥 Nouveau membre").setDescription(`Bienvenue ${member} ! Passe par le salon de vérification pour accéder au serveur.`).setThumbnail(member.user.displayAvatarURL()).setTimestamp()] });
     const verify = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "🔐・vérification");
