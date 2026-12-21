@@ -16,6 +16,7 @@ const ROUTES = { "/catalog": "catalog.html", "/direct": "direct.html", "/home": 
 const ALLOWED_HOSTS = (process.env.ALLOWED_MEDIA_HOSTS || "free.finepulfe.xyz")
   .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
 const { startJob, getJob, cancelJob, safeName } = require("./download");
+const downloadOwners = new Map();
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
@@ -653,50 +654,62 @@ const server = http.createServer(async (req, res) => {
       if (!isAdmin(req, currentUser(req))) return send(res, 403, { error: "Accès refusé." });
       return send(res, 200, { activity: activity.slice(-200) });
     }
-    return send(res, 405, { error: "Méthode non autorisée." });
-  }
-
-  if (req.method === "POST" && pathname === "/api/download") {
+    return send(res, 405, { error:   if (req.method === "POST" && pathname === "/api/download") {
+    const user = currentUser(req);
+    if (!user) return send(res, 401, { error: "Connecte-toi pour télécharger." });
     try {
       const body = await readBody(req);
       const url = validateUrl(body.url);
       const filename = safeName(body.filename);
       const job = startJob(url, filename);
+      downloadOwners.set(job.id, user.username);
       return send(res, 202, { id: job.id });
     } catch (error) {
       return send(res, 400, { error: error.message });
     }
   }
 
-  const match = pathname.match(/^\/api\/download\/([a-f0-9-]+)(?:\/(status|file))?$/i);
+  const match = pathname.match(/^\\/api\\/download\\/([a-f0-9-]+)(?:\\/(status|file))?$/i);
   if (match) {
     const [, id, action] = match;
+    const user = currentUser(req);
+    if (!user) return send(res, 401, { error: "Connexion requise." });
+    if (downloadOwners.get(id) !== user.username) return send(res, 404, { error: "Téléchargement introuvable." });
     const job = getJob(id);
-    if (!job) return send(res, 404, { error: "Téléchargement introuvable ou expiré." });
+    if (!job) { downloadOwners.delete(id); return send(res, 404, { error: "Téléchargement introuvable ou expiré." }); }
 
     if (req.method === "GET" && action === "status") {
-      return send(res, 200, {
-        state: job.state, percent: job.percent, message: job.message, error: job.error
-      });
+      return send(res, 200, { state: job.state, percent: job.percent, message: job.message, error: job.error });
     }
     if (req.method === "GET" && action === "file") {
       if (job.state !== "done") return send(res, 409, { error: "Le fichier n'est pas prêt." });
+      let stat;
+      try { stat = fs.statSync(job.file); }
+      catch { cancelJob(id); downloadOwners.delete(id); return send(res, 410, { error: "Le fichier a expiré." }); }
       res.writeHead(200, {
         "Content-Type": "video/mp4",
-        "Content-Length": fs.statSync(job.file).size,
+        "Content-Length": stat.size,
         "Content-Disposition": `attachment; filename="${job.filename}"`,
-        "Cache-Control": "no-store"
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
       });
       const stream = fs.createReadStream(job.file);
       stream.pipe(res);
-      stream.on("close", () => setTimeout(() => cancelJob(id), 60_000));
+      stream.on("close", () => {
+        const timer = setTimeout(() => { cancelJob(id); downloadOwners.delete(id); }, 60_000);
+        timer.unref?.();
+      });
       return;
     }
     if (req.method === "DELETE") {
       cancelJob(id);
+      downloadOwners.delete(id);
       return send(res, 200, { ok: true });
     }
     return send(res, 405, { error: "Méthode non autorisée." });
+  }
+
+"Méthode non autorisée." });
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") {
