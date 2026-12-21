@@ -2704,7 +2704,7 @@ function showAdminBanDialog(username) {
                     <option value="168">7 jours</option><option value="720">30 jours</option><option value="custom">Personnalisé</option><option value="0">Permanent</option>
                 </select>
                 <input id="adminBanCustomDuration" class="admin-ban-duration admin-ban-custom-duration" type="text" inputmode="text" autocomplete="off" placeholder="Ex : 5m, 30s, 1h, 10d, 1sem, 1mo, 10y" aria-label="Durée personnalisée" hidden>
-                <p class="admin-ban-duration-help">Formats : s (secondes), m (minutes), h (heures), d (jours), sem (semaines), mo (mois de 30 jours), y (années de 365 jours). Exemple : 5m.</p>
+                <p class="admin-ban-duration-help" id="adminBanDurationHelp" hidden>Formats : s (secondes), m (minutes), h (heures), d (jours), sem (semaines), mo (mois de 30 jours), y (années de 365 jours). Exemple : 5m, 250d ou 100y.</p>
                 <div class="admin-ban-preview" id="adminBanPreview">Le compte sera bloqué pendant 24 heures.</div>
                 <div class="admin-ban-actions"><button type="button" class="admin-ban-cancel">Annuler</button><button type="submit" class="admin-ban-confirm">Confirmer le bannissement</button></div>
             </form>`;
@@ -2713,6 +2713,7 @@ function showAdminBanDialog(username) {
         const duration = overlay.querySelector("#adminBanDuration");
         const customDuration = overlay.querySelector("#adminBanCustomDuration");
         const preview = overlay.querySelector("#adminBanPreview");
+        const durationHelp = overlay.querySelector("#adminBanDurationHelp");
         let settled = false;
         const finish = value => { if (settled) return; settled = true; document.removeEventListener("keydown", onKey); overlay.remove(); resolve(value); };
         const parseCustomDuration = value => {
@@ -2723,14 +2724,15 @@ function showAdminBanDialog(username) {
             const unit = match[2];
             const factors = { s: 1000, sec: 1000, seconde: 1000, secondes: 1000, m: 60000, min: 60000, minute: 60000, minutes: 60000, h: 3600000, heure: 3600000, heures: 3600000, d: 86400000, j: 86400000, jour: 86400000, jours: 86400000, sem: 604800000, semaine: 604800000, semaines: 604800000, mo: 2592000000, mois: 2592000000, y: 31536000000, a: 31536000000, an: 31536000000, ans: 31536000000, année: 31536000000, années: 31536000000 };
             const milliseconds = amount * factors[unit];
-            return Number.isFinite(milliseconds) && milliseconds >= 1000 && milliseconds <= 315360000000 ? milliseconds : null;
+            return Number.isFinite(milliseconds) && milliseconds >= 1000 && milliseconds <= (8640000000000000 - Date.now()) ? milliseconds : null;
         };
         const updatePreview = () => {
             const isCustom = duration.value === "custom";
             customDuration.hidden = !isCustom;
+            durationHelp.hidden = !isCustom;
             if (isCustom) {
                 const milliseconds = parseCustomDuration(customDuration.value);
-                preview.textContent = milliseconds ? "Le compte sera bloqué pendant " + customDuration.value.trim() + "." : "Saisis une durée valide, par exemple 5m, 30s, 1h, 10d, 1sem, 1mo ou 10y.";
+                preview.textContent = milliseconds ? "Le compte sera bloqué pendant " + customDuration.value.trim() + "." : "Saisis une durée valide, par exemple 5m, 30s, 1h, 10d, 1sem, 1mo ou 100y.";
                 return;
             }
             const hours = Number(duration.value);
@@ -2746,7 +2748,7 @@ function showAdminBanDialog(username) {
             if (duration.value === "custom") {
                 const milliseconds = parseCustomDuration(customDuration.value);
                 if (!milliseconds) {
-                    preview.textContent = "Durée invalide. Utilise par exemple 5m, 30s, 1h, 10d, 1sem, 1mo ou 10y.";
+                    preview.textContent = "Durée invalide. Utilise par exemple 5m, 30s, 1h, 10d, 1sem, 1mo ou 100y.";
                     customDuration.focus();
                     return;
                 }
