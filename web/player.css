@@ -87,9 +87,10 @@ html.ry-noscroll, html.ry-noscroll body { overflow: hidden; }
 .ry-live .ry-progress,
 .ry-live .ry-skip,
 .ry-live .ry-time { display: none !important; }
-.ry-live .ry-live-badge { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .08em; white-space: nowrap; }
+/* Le badge est masqué par défaut pour tous les films et épisodes. */
+.ry-live-badge { display: none !important; }
+.ry-live .ry-live-badge { align-items: center; gap: 7px; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .08em; white-space: nowrap; }
 .ry-live .ry-live-badge span { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,.8); animation: ry-live-pulse 1.5s ease-in-out infinite; }
-.ry-live .ry-live-badge { display: none; }
 .ry-live.ry-ui .ry-live-badge,
-.ry-live.ry-paused .ry-live-badge { display: inline-flex; }
+.ry-live.ry-paused .ry-live-badge { display: inline-flex !important; }
 @keyframes ry-live-pulse { 50% { opacity: .45; box-shadow: 0 0 3px rgba(239,68,68,.35); } }
