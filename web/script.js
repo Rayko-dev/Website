@@ -57,9 +57,14 @@ document.addEventListener("pointerover", e => {
 document.addEventListener("click", e => {
     if (e.target.closest?.("button, a, [role='button']")) playRaykoSound("click");
 }, true);
+document.addEventListener("click",e=>{
+ const item=e.target.closest?.("#homeNav,#catalogNav,#liveNav,.live-channel-card,.channel-card,.live-card,.filter-btn,.episode-card,.season-btn,.anime-card,.movie-card,.media-card");
+ if(!item||document.body.classList.contains("graphics-potato"))return;
+ item.animate?.([{transform:"scale(1)",filter:"brightness(1)"},{transform:"scale(.965)",filter:"brightness(1.22)"},{transform:"scale(1)",filter:"brightness(1)"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
+},true);
 
 
-// F11 plein ecran (navigateur; l'app RaykoStream gere deja F11 nativement)
+ // F11 plein ecran (navigateur; l'app RaykoStream gere deja F11 nativement)
 document.addEventListener("keydown", function (e) {
     if (e.key === "F11" && !window.pywebview) {
         e.preventDefault();
@@ -551,9 +556,9 @@ function stopResumeTick() {
 }
 
 async function enterRaykoFullscreen() {
-    const target = document.documentElement;
-    if (document.fullscreenElement || !target?.requestFullscreen) return;
-    try { await target.requestFullscreen({ navigationUI: "hide" }); } catch (_) { /* Firefox may require a fresh gesture or deny fullscreen. */ }
+    const target = DOM.playerWrapper || document.getElementById("playerSection") || document.documentElement;
+    if (document.fullscreenElement || !target?.requestFullscreen) return false;
+    try { await target.requestFullscreen({ navigationUI: "hide" }); return true; } catch (_) { return false; }
 }
 
 async function playCinematicTransition(label, poster = "") {
@@ -2335,8 +2340,24 @@ function closeAuthModal() {
 }
 
 
+const RAYKO_GRAPHICS_KEY = "rayko-stream:graphics-preset";
+const RAYKO_GRAPHICS_PRESETS = {
+ potato:{label:"Potato PC",description:"Performances maximales : effets et animations réduits.",className:"graphics-potato"},
+ low:{label:"Économique",description:"Animations légères et effets visuels limités.",className:"graphics-low"},
+ balanced:{label:"Équilibré",description:"Le meilleur compromis entre fluidité et qualité.",className:"graphics-balanced"},
+ high:{label:"Élevé",description:"Effets visuels et transitions plus riches.",className:"graphics-high"},
+ ultra:{label:"Ultra",description:"Tous les effets visuels activés.",className:"graphics-ultra"}
+};
+function getRaykoGraphicsPreset(){try{const v=localStorage.getItem(RAYKO_GRAPHICS_KEY);return RAYKO_GRAPHICS_PRESETS[v]?v:"balanced";}catch{return "balanced";}}
+function applyRaykoGraphicsPreset(value){
+ const preset=RAYKO_GRAPHICS_PRESETS[value]?value:"balanced";
+ try{localStorage.setItem(RAYKO_GRAPHICS_KEY,preset);}catch{}
+ document.body.classList.remove(...Object.values(RAYKO_GRAPHICS_PRESETS).map(p=>p.className));
+ document.body.classList.add(RAYKO_GRAPHICS_PRESETS[preset].className);return preset;
+}
 function showSoundSettings() {
     document.getElementById("soundSettingsModal")?.remove();
+    const graphicsPreset = getRaykoGraphicsPreset();
     const settings = getRaykoSoundSettings();
     const modal = document.createElement("div");
     modal.id = "soundSettingsModal";
@@ -2354,11 +2375,14 @@ function showSoundSettings() {
         <div class="rayko-volume-row"><label for="raykoSoundVolume">Volume des effets</label><strong id="raykoVolumeValue">${settings.volume}%</strong></div>
         <input id="raykoSoundVolume" class="rayko-volume-slider" type="range" min="0" max="100" value="${settings.volume}">
         <p class="rayko-settings-hint">Choisis un son différent pour chaque interaction, puis utilise « Tester » pour l'écouter.</p>
+        <div class="rayko-graphics-section"><div class="rayko-graphics-heading"><span class="rayko-settings-eyebrow">PERFORMANCES</span><h3>Graphismes</h3><p>Adapte RaykoStream à la puissance de ton PC.</p></div><label class="rayko-graphics-field"><span>Préréglage</span><select id="raykoGraphicsPreset">${Object.entries(RAYKO_GRAPHICS_PRESETS).map(([key,p])=>`<option value="${key}" ${graphicsPreset===key?"selected":""}>${p.label}</option>`).join("")}</select></label><p class="rayko-graphics-description" id="raykoGraphicsDescription">${RAYKO_GRAPHICS_PRESETS[graphicsPreset].description}</p></div>
         ${selectHTML("hover","Survol des affiches")}${selectHTML("click","Clic sur les boutons")}${selectHTML("launch","Lancement d'un film / épisode")}
         <footer><button type="button" class="rayko-settings-reset">Réinitialiser</button><button type="button" class="rayko-settings-save">Enregistrer</button></footer>
       </section>`;
     document.body.appendChild(modal);
     const close = () => modal.remove();
+    const graphicsSelect = modal.querySelector('#raykoGraphicsPreset');
+    graphicsSelect.addEventListener('change',()=>{applyRaykoGraphicsPreset(graphicsSelect.value);modal.querySelector('#raykoGraphicsDescription').textContent=RAYKO_GRAPHICS_PRESETS[graphicsSelect.value].description;});
     modal.querySelector(".rayko-settings-close").addEventListener("click",close);
     modal.addEventListener("click",e=>{if(e.target===modal)close();});
     const read = () => ({
@@ -2380,7 +2404,7 @@ function showSoundSettings() {
         modal.querySelector("#raykoVolumeValue").textContent="35%";
         Object.entries({hover:"soft",click:"pop",launch:"cinema"}).forEach(([k,v])=>modal.querySelector('[data-sound-kind="'+k+'"]').value=v);
     });
-    modal.querySelector(".rayko-settings-save").addEventListener("click",()=>{saveRaykoSoundSettings(read());close();});
+    modal.querySelector(".rayko-settings-save").addEventListener("click",()=>{saveRaykoSoundSettings(read());applyRaykoGraphicsPreset(graphicsSelect.value);close();});
     const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey);}};
     document.addEventListener("keydown",onKey);
 }
@@ -2836,7 +2860,7 @@ async function initializeRaykoStream() {
         const homeSection = document.getElementById("home") || document.querySelector(".hero");
         if (homeSection) {
             ev.preventDefault();
-            window.scrollTo({top:0, behavior:'smooth'});
+            window.location.reload();
         }
     });
     document.getElementById("catalogNav")?.addEventListener("click", ev => {
@@ -2865,6 +2889,7 @@ async function initializeRaykoStream() {
     // 7. Clavier + API
     setupKeyboardControls(); 
     initializeBlurToggle();
+    applyRaykoGraphicsPreset(getRaykoGraphicsPreset());
     checkAPI();
 
     // 8. Routing
