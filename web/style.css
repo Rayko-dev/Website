@@ -1302,3 +1302,51 @@ body.theme-christmas .detail-categories span{
   color:#f1d58a!important;background:rgba(20,92,59,.55)!important;
   border:1px solid rgba(232,196,116,.35);
 }
+
+
+/* Zone de recherche sous « Que veux-tu regarder ? » */
+body.theme-light .search-section .section-eyebrow{
+  color:#596170!important;
+}
+body.theme-light .search-form{
+  background:#fff!important;border-color:#d5d9e1!important;
+  box-shadow:0 8px 26px rgba(20,25,35,.08)!important;
+}
+body.theme-light #searchInput{
+  color:#17191f!important;
+}
+body.theme-light #searchInput::placeholder{
+  color:#858c98!important;opacity:1;
+}
+body.theme-light .search-icon,body.theme-light .search-form kbd{
+  color:#697180!important;
+}
+body.theme-light .search-form kbd{
+  background:#f1f2f5!important;border-color:#d9dce3!important;
+}
+body.theme-light #searchButton{
+  background:#252a33!important;color:#fff!important;
+}
+body.theme-christmas .search-section .section-eyebrow{
+  color:#e8c474!important;
+}
+body.theme-christmas .search-form{
+  background:#102d20!important;border-color:rgba(232,196,116,.42)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.24)!important;
+}
+body.theme-christmas #searchInput{
+  color:#fff8e9!important;
+}
+body.theme-christmas #searchInput::placeholder{
+  color:#b9b19e!important;opacity:1;
+}
+body.theme-christmas .search-icon,body.theme-christmas .search-form kbd{
+  color:#d5ad55!important;
+}
+body.theme-christmas .search-form kbd{
+  background:#173b2a!important;border-color:rgba(232,196,116,.3)!important;
+}
+body.theme-christmas #searchButton{
+  background:linear-gradient(135deg,#a52b36,#145c3b)!important;
+  border:1px solid #d5ad55!important;color:#fff8e9!important;
+}
