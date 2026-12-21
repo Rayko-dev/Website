@@ -1525,3 +1525,118 @@ body.theme-christmas .account-role.admin{color:#e8c474!important}
 body.theme-light .back-button{background:#fff!important;border-color:#d5d9e1!important;color:#303744!important}
 body.theme-light .live-logo-container{background:linear-gradient(145deg,#fff,#edf0f3)!important;border-color:#d5d9e1!important}
 body.theme-light .live-logo-fallback{color:#303744!important;background:radial-gradient(circle at 50% 45%,rgba(48,55,68,.06),transparent 68%)!important}
+
+
+/* =========================================================
+   RAYKOSTREAM — LIQUID GLASS GLOBAL
+   Surfaces translucides, reflets doux et profondeur cohérente.
+   ========================================================= */
+:root {
+  --lg-bg: rgba(18, 20, 31, .58);
+  --lg-bg-strong: rgba(15, 17, 27, .76);
+  --lg-border: rgba(255, 255, 255, .13);
+  --lg-highlight: rgba(255, 255, 255, .20);
+  --lg-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+  --lg-blur: 22px;
+}
+.header, .header-top, .navbar, .nav-menu, .dropdown-menu,
+.account-menu, .resume-menu, .filter-panel, .filters-panel,
+.search-form, .search-container, .modal, .auth-modal,
+.payment-modal, .detail-layout, .download-panel,
+.admin-panel, .admin-card, .settings-card, .profile-card,
+.media-card, .movie-card, .series-card, .live-card,
+.content-card, .episode-card, .season-card, .category-card,
+.player-wrapper, .ry-menu, .tooltip, .popover, .toast,
+.notification, .context-menu, .select-menu {
+  background-color: var(--lg-bg) !important;
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow), inset 0 1px 0 rgba(255,255,255,.07);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(165%);
+  backdrop-filter: blur(var(--lg-blur)) saturate(165%);
+}
+.header, .header-top, .navbar {
+  background-color: rgba(10, 12, 20, .48) !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+.modal-overlay, .auth-overlay, .admin-modal-overlay {
+  -webkit-backdrop-filter: blur(15px) saturate(135%);
+  backdrop-filter: blur(15px) saturate(135%);
+}
+.media-card, .movie-card, .series-card, .live-card,
+.content-card, .episode-card, .season-card, .category-card,
+.admin-card, .settings-card, .profile-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.media-card:hover, .movie-card:hover, .series-card:hover,
+.live-card:hover, .content-card:hover, .episode-card:hover,
+.season-card:hover, .category-card:hover {
+  border-color: rgba(255,255,255,.27);
+  box-shadow: 0 22px 65px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.13);
+}
+button, .btn, .nav-link, .filter-btn, .modal-btn, .payment-btn,
+.auth-submit, .account-menu button, .admin-tab, .admin-action {
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
+}
+input, textarea, select, .form-control, .auth-input-wrap {
+  background: rgba(255,255,255,.055) !important;
+  border: 1px solid rgba(255,255,255,.14) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+input:focus, textarea:focus, select:focus, .form-control:focus {
+  border-color: rgba(192, 132, 252, .58) !important;
+  box-shadow: 0 0 0 3px rgba(168,85,247,.12), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.modal, .auth-modal, .payment-modal, .detail-layout,
+.download-panel, .admin-panel {
+  background: linear-gradient(145deg, rgba(31,33,48,.78), rgba(13,15,25,.68)) !important;
+  border-color: rgba(255,255,255,.16) !important;
+}
+.media-card::before, .movie-card::before, .series-card::before,
+.live-card::before, .content-card::before, .episode-card::before,
+.season-card::before, .category-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+  z-index: 2;
+}
+body.theme-light {
+  --lg-bg: rgba(255,255,255,.62);
+  --lg-bg-strong: rgba(255,255,255,.82);
+  --lg-border: rgba(35,42,55,.12);
+  --lg-highlight: rgba(255,255,255,.8);
+  --lg-shadow: 0 18px 48px rgba(35,42,55,.12);
+}
+body.theme-light .header, body.theme-light .header-top,
+body.theme-light .navbar, body.theme-light .modal,
+body.theme-light .auth-modal, body.theme-light .payment-modal,
+body.theme-light .detail-layout, body.theme-light .download-panel,
+body.theme-light .admin-panel, body.theme-light .admin-card,
+body.theme-light .settings-card, body.theme-light .profile-card {
+  background: rgba(255,255,255,.72) !important;
+  border-color: rgba(35,42,55,.12) !important;
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  .header, .header-top, .navbar, .nav-menu, .dropdown-menu,
+  .account-menu, .resume-menu, .filter-panel, .filters-panel,
+  .search-form, .search-container, .modal, .auth-modal,
+  .payment-modal, .detail-layout, .download-panel, .admin-panel,
+  .admin-card, .settings-card, .profile-card, .media-card,
+  .movie-card, .series-card, .live-card, .content-card,
+  .episode-card, .season-card, .category-card, .ry-menu {
+    background-color: rgba(18,20,31,.94) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-card, .movie-card, .series-card, .live-card,
+  .content-card, .episode-card, .season-card, .category-card {
+    transition: none !important;
+  }
+}
