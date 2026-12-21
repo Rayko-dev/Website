@@ -55,7 +55,7 @@ client.once("ready", async () => {
       for (const username of d.pending) {
         const embed = new EmbedBuilder()
           .setTitle("💰 Nouveau paiement VIP")
-          .setDescription(`**${username}** a payé la VIP (2€) !\nValider l'accès ?`)
+          .setDescription(`**${username}** a payé la VIP (2€ / mois) !\nValider 1 mois d'accès ?`)
           .setColor(0x8b5cf6)
           .setFooter({ text: "RaykoStream" });
         const row = new ActionRowBuilder().addComponents(
@@ -113,7 +113,7 @@ client.on("interactionCreate", async (interaction) => {
         const d = await r.json();
         if (r.ok && d.ok) {
           setMoney(getMoney() + 2);
-          await interaction.editReply({ content: `✅ **${username}** a reçu l'accès VIP.`, embeds: [], components: [] });
+          await interaction.editReply({ content: `✅ **${username}** a reçu le VIP pour **1 mois**.`, embeds: [], components: [] });
         } else {
           await interaction.editReply({ content: `❌ Erreur pour **${username}** : ${d.error || "inconnue"}`, embeds: [], components: [] });
         }
