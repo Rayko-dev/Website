@@ -2517,7 +2517,14 @@ function showSoundSettings() {
     const graphicsSelect = modal.querySelector('#raykoGraphicsPreset');
     graphicsSelect.addEventListener('change',()=>{applyRaykoGraphicsPreset(graphicsSelect.value);modal.querySelector('#raykoGraphicsDescription').textContent=RAYKO_GRAPHICS_PRESETS[graphicsSelect.value].description;});
     modal.querySelector(".rayko-settings-close").addEventListener("click",close);
-    modal.querySelector("#raykoOpenThemes").addEventListener("click",()=>{close();showRaykoThemes();});
+    modal.addEventListener("click",event=>{
+        const themesButton=event.target.closest("#raykoOpenThemes");
+        if(!themesButton)return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        showRaykoThemes();
+    });
     modal.addEventListener("click",e=>{if(e.target===modal)close();});
     const read = () => ({
         enabled: modal.querySelector("#raykoSoundsEnabled").checked,
