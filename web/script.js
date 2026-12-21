@@ -2245,24 +2245,26 @@ function showAuthModal() {
     modal.className = "modal-overlay";
     modal.innerHTML = `
         <div class="modal auth-modal">
+            <div class="auth-ambient auth-ambient-one"></div><div class="auth-ambient auth-ambient-two"></div>
+            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
             <div class="auth-tabs">
-                <button type="button" class="auth-tab active" data-tab="login">Connexion</button>
-                <button type="button" class="auth-tab" data-tab="register">Inscription</button>
+                <button type="button" class="auth-tab active" data-tab="login"><span class="auth-tab-icon">↗</span> Connexion</button>
+                <button type="button" class="auth-tab" data-tab="register"><span class="auth-tab-icon">✦</span> Inscription</button>
             </div>
             <div class="auth-panels">
                 <div class="auth-panel active" id="panel-login">
                     <form id="loginForm">
-                        <div class="form-group"><label>Nom d'utilisateur</label><input type="text" name="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+"></div>
-                        <div class="form-group"><label>Mot de passe</label><input type="password" name="password" required minlength="4"></div>
-                        <button type="submit" class="auth-submit">Se connecter</button>
+                        <div class="form-group"><label>Nom d'utilisateur</label><div class="auth-input-wrap"><span aria-hidden="true">＠</span><input type="text" name="username" placeholder="Ton pseudo" autocomplete="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+"></div></div>
+                        <div class="form-group"><label>Mot de passe</label><div class="auth-input-wrap"><span aria-hidden="true">⌑</span><input type="password" name="password" placeholder="Ton mot de passe" autocomplete="current-password" required minlength="4"></div></div>
+                        <button type="submit" class="auth-submit"><span>Se connecter</span><b aria-hidden="true">→</b></button>
                     </form>
                     <p class="auth-error" id="loginError"></p>
                 </div>
                 <div class="auth-panel" id="panel-register">
                     <form id="registerForm">
                         <div class="form-group"><label>Nom d'utilisateur</label><input type="text" name="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+"></div>
-                        <div class="form-group"><label>Mot de passe</label><input type="password" name="password" required minlength="4"></div>
-                        <button type="submit" class="auth-submit">S'inscrire</button>
+                        <div class="form-group"><label>Mot de passe</label><div class="auth-input-wrap"><span aria-hidden="true">⌑</span><input type="password" name="password" placeholder="Choisis un mot de passe" autocomplete="new-password" required minlength="4"></div></div>
+                        <button type="submit" class="auth-submit"><span>Créer mon compte</span><b aria-hidden="true">→</b></button>
                     </form>
                     <p class="auth-error" id="registerError"></p>
                 </div>
@@ -2277,6 +2279,11 @@ function showAuthModal() {
             modal.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
             modal.querySelectorAll(".auth-panel").forEach(p => p.classList.remove("active"));
             tab.classList.add("active");
+            const heading = modal.querySelector(".auth-brand h2");
+            const subheading = modal.querySelector(".auth-brand p");
+            const isRegister = tab.dataset.tab === "register";
+            if (heading) heading.innerHTML = isRegister ? "Rejoins l'univers<span>.</span>" : "Content de te revoir<span>.</span>";
+            if (subheading) subheading.textContent = isRegister ? "Crée ton compte et garde tes découvertes." : "Connecte-toi pour retrouver ton univers.";
             modal.querySelector(`#panel-${tab.dataset.tab}`).classList.add("active");
         });
     });
