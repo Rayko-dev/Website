@@ -577,6 +577,8 @@ async function resumeFromEntry(key) {
             [{opacity:0,transform:"translateY(35px) scale(.92)"},{opacity:1,transform:"translateY(0) scale(1)"}],
             {duration:620,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"}
         );
+    } else {
+        transition.style.opacity = "1";
     }
     await new Promise(resolve => setTimeout(resolve, reducedMotion ? 80 : 720));
 
