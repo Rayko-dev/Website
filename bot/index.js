@@ -114,6 +114,23 @@ async function createRaykoServer(interaction) {
     { id: admin.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] },
     { id: mod.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] }
   ]);
+  const verifyChannel = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "🔐・vérification");
+  if (verifyChannel) {
+    const verifyRecent = await verifyChannel.messages.fetch({ limit: 30 }).catch(() => null);
+    const hasPanel = verifyRecent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "🔐 Vérification RaykoStream"));
+    if (!hasPanel) {
+      const verifyEmbed = new EmbedBuilder()
+        .setColor(0x8b5cf6)
+        .setTitle("🔐 Vérification RaykoStream")
+        .setDescription("Bienvenue ! Pour accéder au serveur, clique sur le bouton ci-dessous et réponds au petit calcul généré spécialement pour toi.\n\n• 3 essais maximum\n• Le captcha expire après 5 minutes\n• Aucune donnée personnelle demandée")
+        .setFooter({ text: "RaykoStream • Protection anti-bots" });
+      const verifyRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("rayko_verify_start").setLabel("🔐 Vérifier mon compte").setStyle(ButtonStyle.Primary)
+      );
+      await verifyChannel.send({ embeds: [verifyEmbed], components: [verifyRow] });
+    }
+  }
+
   const rules = await textChannel("📜・règlement", info, publicRead);
   await textChannel("📢・annonces", info, publicRead);
   await textChannel("🔗・liens-raykostream", info, publicRead);
@@ -232,7 +249,10 @@ client.on("guildMemberAdd", async (member) => {
       .setThumbnail(guild.iconURL() || client.user.displayAvatarURL())
       .setFooter({ text: "RaykoStream • Amuse-toi bien !" })
       .setTimestamp();
-    await member.send({ embeds: [welcomeDm] }).catch(error => {
+    const welcomeRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel("🌐 Accéder à RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
+    );
+    await member.send({ embeds: [welcomeDm], components: [welcomeRow] }).catch(error => {
       console.log("Message privé de bienvenue impossible pour " + member.user.tag + " : " + error.message);
     });
     const arrival = guild.channels.cache.find(ch => ch.type === ChannelType.GuildText && ch.name === "📥・arrivées");
