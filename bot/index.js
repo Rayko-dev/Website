@@ -57,16 +57,19 @@ async function createRaykoServer(interaction) {
   async function category(name, overwrites = []) {
     let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildCategory && c.name === name);
     if (!ch) ch = await guild.channels.create({ name, type: ChannelType.GuildCategory, permissionOverwrites: overwrites, reason: "Configuration RaykoStream" });
+    else if (overwrites.length) await ch.permissionOverwrites.set(overwrites, "Mise à jour des accès RaykoStream");
     return ch;
   }
   async function textChannel(name, parent, overwrites = []) {
     let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === name);
     if (!ch) ch = await guild.channels.create({ name, type: ChannelType.GuildText, parent: parent.id, permissionOverwrites: overwrites, reason: "Configuration RaykoStream" });
+    else { if (ch.parentId !== parent.id) await ch.setParent(parent.id); await ch.permissionOverwrites.set(overwrites, "Mise à jour des accès RaykoStream"); }
     return ch;
   }
   async function voiceChannel(name, parent, overwrites = []) {
     let ch = guild.channels.cache.find(c => c.type === ChannelType.GuildVoice && c.name === name);
     if (!ch) ch = await guild.channels.create({ name, type: ChannelType.GuildVoice, parent: parent.id, permissionOverwrites: overwrites, reason: "Configuration RaykoStream" });
+    else { if (ch.parentId !== parent.id) await ch.setParent(parent.id); await ch.permissionOverwrites.set(overwrites, "Mise à jour des accès RaykoStream"); }
     return ch;
   }
 
@@ -177,14 +180,16 @@ async function createRaykoServer(interaction) {
     new ButtonBuilder().setLabel("Regarder RaykoStream").setStyle(ButtonStyle.Link).setURL(SITE_URL)
   );
   if (welcomeChannel) {
-    const recent = await welcomeChannel.messages.fetch({ limit: 10 }).catch(() => null);
-    if (!recent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "💜 Enjoooy !"))) await welcomeChannel.send({ embeds: [welcomeEmbed] });
+    const recent = await welcomeChannel.messages.fetch({ limit: 50 }).catch(() => null);
+    for (const message of recent?.values() || []) if (message.author.id === client.user.id) await message.delete().catch(() => {});
+    await welcomeChannel.send({ embeds: [welcomeEmbed] });
   }
   for (const name of ["🔗・url", "🔗・liens-raykostream"]) {
     const ch = guild.channels.cache.find(c => c.type === ChannelType.GuildText && c.name === name);
     if (!ch) continue;
-    const recent = await ch.messages.fetch({ limit: 10 }).catch(() => null);
-    if (!recent?.some(m => m.author.id === client.user.id && m.embeds.some(e => e.title === "💜 RaykoStream • Le site officiel"))) await ch.send({ embeds: [siteEmbed], components: [siteRow] });
+    const recent = await ch.messages.fetch({ limit: 50 }).catch(() => null);
+    for (const message of recent?.values() || []) if (message.author.id === client.user.id) await message.delete().catch(() => {});
+    await ch.send({ embeds: [siteEmbed], components: [siteRow] });
   }
 
   return { roles: Object.keys(roleMap).length, channels: 19 };
