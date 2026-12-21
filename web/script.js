@@ -1894,25 +1894,17 @@ async function downloadOneEpisode(season, episode, index, total) {
             await new Promise(resolve => setTimeout(resolve, 800));
         }
         if (STATE.downloadCancelled) throw new Error("Annulé.");
-        const fileResponse = await fetch("/api/download/" + encodeURIComponent(id) + "/file", {
-            headers: authHeaders(), cache: "no-store", signal
-        });
-        if (!fileResponse.ok) {
-            const error = await fileResponse.json().catch(() => ({}));
-            throw new Error(error.error || "Le fichier final est indisponible.");
-        }
-        const blob = await fileResponse.blob();
-        if (!blob.size) throw new Error("Le fichier téléchargé est vide.");
-        const objectUrl = URL.createObjectURL(blob);
+        if (!payload.key) throw new Error("Le serveur n’a pas fourni le lien de téléchargement sécurisé.");
+        const nativeUrl = "/api/download/" + encodeURIComponent(id) + "/file?key=" + encodeURIComponent(payload.key);
         const anchor = document.createElement("a");
-        anchor.href = objectUrl;
+        anchor.href = nativeUrl;
         anchor.download = filename;
+        anchor.rel = "noopener";
         anchor.style.display = "none";
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-        setDownloadProgress(((index + 1) / total) * 100, "Épisode " + (index + 1) + "/" + total, "Fichier envoyé au navigateur.");
+        setDownloadProgress(((index + 1) / total) * 100, "Épisode " + (index + 1) + "/" + total, "Téléchargement natif lancé dans Firefox.");
     } finally {
         if (STATE.downloadJob === id) STATE.downloadJob = null;
         if (STATE.downloadCancelled) {
