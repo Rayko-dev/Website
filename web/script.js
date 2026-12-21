@@ -556,16 +556,17 @@ function stopResumeTick() {
 }
 
 async function enterRaykoFullscreen() {
-    // Le composant .ry-player est le vrai lecteur : mettre toute la page
-    // en fullscreen laisse sa limite CSS max-height:78vh active.
-    const target = document.querySelector(".ry-player");
-    if (!target || document.fullscreenElement || !target.requestFullscreen) return false;
-    try {
-        await target.requestFullscreen({ navigationUI: "hide" });
+    // Utilise exactement la même commande que le bouton plein écran / touche F
+    // du lecteur Rayko, y compris son mode de secours si l'API navigateur échoue.
+    const player = document.querySelector(".ry-player");
+    if (!player || player._ry?.fsActive?.()) return false;
+    if (typeof player._ry?.toggleFs === "function") {
+        player._ry.toggleFs();
         return true;
-    } catch (_) {
-        return false;
     }
+    const request = player.requestFullscreen || player.webkitRequestFullscreen;
+    if (!request) return false;
+    try { await request.call(player); return true; } catch (_) { return false; }
 }
 
 async function playCinematicTransition(label, poster = "") {
