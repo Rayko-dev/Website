@@ -947,3 +947,44 @@ button:active, .account-button:active { transform: scale(.97); }
 .graphics-high .anime-card:hover,.graphics-high .movie-card:hover,.graphics-high .episode-card:hover,.graphics-high .media-card:hover,.graphics-ultra .anime-card:hover,.graphics-ultra .movie-card:hover,.graphics-ultra .episode-card:hover,.graphics-ultra .media-card:hover{box-shadow:0 16px 42px rgba(168,85,247,.24)}
 .graphics-ultra .anime-card,.graphics-ultra .movie-card,.graphics-ultra .episode-card,.graphics-ultra .media-card{transition-duration:.42s}
 .graphics-ultra .resume-cinema-transition::before{animation-duration:6s}
+
+
+/* RaykoStream — admin dashboard refresh */
+#adminModal.modal-overlay{z-index:1200;padding:24px;backdrop-filter:blur(16px) saturate(135%);background:rgba(4,5,12,.78);animation:adminBackdropIn .22s ease both}
+#adminModal .admin-modal{width:min(1120px,96vw);max-width:1120px!important;max-height:min(88vh,900px);overflow:auto;padding:clamp(20px,3vw,34px);border:1px solid rgba(167,139,250,.24);border-radius:24px;background:radial-gradient(ellipse at 90% 0%,rgba(124,58,237,.18),transparent 36%),linear-gradient(145deg,rgba(20,19,34,.98),rgba(9,10,19,.98));box-shadow:0 32px 100px rgba(0,0,0,.62),0 0 55px rgba(124,58,237,.12);color:var(--text);animation:adminModalIn .38s cubic-bezier(.16,1,.3,1) both}
+#adminModal .admin-modal>div:first-child{padding-bottom:18px;margin-bottom:18px!important;border-bottom:1px solid rgba(167,139,250,.16)}
+#adminModal .admin-modal h3{display:flex;align-items:center;gap:12px;font-size:clamp(21px,3vw,29px);font-weight:850;letter-spacing:-.7px}
+#adminModal .admin-modal h3:before{content:"";width:4px;height:30px;border-radius:8px;background:linear-gradient(180deg,#c4b5fd,#7c3aed);box-shadow:0 0 18px rgba(167,139,250,.65)}
+#adminModal .admin-tabs{display:flex!important;gap:9px!important;flex-wrap:wrap;border:0!important;padding:7px!important;margin:0 0 18px!important;border-radius:14px;background:rgba(255,255,255,.035)}
+#adminModal .admin-tab{position:relative;padding:11px 16px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text-soft);font:700 13px inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s}
+#adminModal .admin-tab:hover{color:#fff;background:rgba(167,139,250,.1);transform:translateY(-1px)}
+#adminModal .admin-tab.active{color:#fff;border-color:rgba(167,139,250,.28);background:linear-gradient(135deg,rgba(124,58,237,.32),rgba(79,70,229,.16));box-shadow:inset 0 1px rgba(255,255,255,.08),0 5px 18px rgba(76,29,149,.16)}
+#adminModal .admin-tab-panel{animation:adminPanelIn .25s ease both}
+#adminPanelContent{min-height:280px!important}
+#adminModal .admin-table{width:100%;margin-top:8px;border-collapse:separate;border-spacing:0;font-size:13px}
+#adminModal .admin-table thead th{position:sticky;top:0;z-index:1;padding:13px 12px;color:#c4b5fd;background:#171426;border-bottom:1px solid rgba(167,139,250,.22);font-size:10px;letter-spacing:1.15px;text-transform:uppercase;white-space:nowrap}
+#adminModal .admin-table thead th:first-child{border-radius:12px 0 0 0}
+#adminModal .admin-table thead th:last-child{border-radius:0 12px 0 0}
+#adminModal .admin-table tbody td{padding:13px 12px;border-bottom:1px solid rgba(255,255,255,.055);color:var(--text-soft);vertical-align:middle}
+#adminModal .admin-table tbody tr{background:rgba(255,255,255,.018);transition:background .18s,transform .18s}
+#adminModal .admin-table tbody tr:hover{background:rgba(139,92,246,.09)}
+#adminModal .admin-table tbody td:first-child{color:#fff;font-weight:750}
+#adminModal .admin-table select,#adminModal input{max-width:100%;padding:9px 11px!important;border:1px solid rgba(167,139,250,.2)!important;border-radius:9px!important;background:rgba(8,9,18,.8)!important;color:#f5f3ff!important;outline:none;transition:border-color .2s,box-shadow .2s}
+#adminModal .admin-table select:focus,#adminModal input:focus{border-color:#a78bfa!important;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+#adminModal button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+#adminModal button:hover{filter:brightness(1.12)}
+#adminModal button:active{transform:scale(.97)}
+#adminModal .btn-ban,#adminModal .btn-unban{padding:8px 11px;border:1px solid rgba(248,113,113,.22);border-radius:9px;background:rgba(239,68,68,.13);color:#fca5a5;font-weight:750;cursor:pointer;white-space:nowrap}
+#adminModal .btn-unban{border-color:rgba(74,222,128,.22);background:rgba(34,197,94,.12);color:#86efac}
+#adminModal .ban-badge,#adminModal .ok-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+#adminModal .ban-badge{background:rgba(239,68,68,.13);color:#fca5a5}
+#adminModal .ok-badge{background:rgba(34,197,94,.12);color:#86efac}
+#adminModal .modal-close{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.055);color:#e9e5ff;padding:9px 12px;cursor:pointer}
+#adminModal #closeAdminPanelBtn{display:block;margin:20px 0 0 auto!important;padding:10px 17px;border:1px solid rgba(167,139,250,.25);border-radius:10px;background:rgba(124,58,237,.17);color:#ddd6fe;font-weight:750}
+#adminModal .ban-ip-list{border-color:rgba(167,139,250,.15)!important;border-radius:13px!important;background:rgba(0,0,0,.16)!important}
+#adminModal .ban-ip-item{padding:11px 13px!important;border-color:rgba(255,255,255,.06)!important}
+@keyframes adminBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes adminModalIn{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes adminPanelIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:720px){#adminModal.modal-overlay{padding:10px}#adminModal .admin-modal{width:100%;max-height:94vh;padding:16px;border-radius:18px}#adminModal .admin-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important}#adminModal .admin-tab{padding:10px 5px;font-size:11px}#adminModal #adminTabUsers{overflow-x:auto}#adminModal .admin-table{min-width:720px}#adminModal .admin-modal>div:first-child{margin-bottom:12px!important}}
+@media(prefers-reduced-motion:reduce){#adminModal,#adminModal *{animation:none!important;transition:none!important}}
