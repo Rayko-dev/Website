@@ -76,6 +76,7 @@ window.RaykoUI = (() => {
         vol.type = "range"; vol.min = 0; vol.max = 1; vol.step = 0.02; vol.value = 1;
         vol.setAttribute("aria-label", "Volume");
         const time = el("div", "ry-time", "0:00 / 0:00");
+        const liveBadge = el("div", "ry-live-badge", "<span></span> EN DIRECT");
         const spacer = el("div", "ry-spacer");
         const bNext = el("button", "ry-nextbtn", I.next + "<span></span>");
         bNext.type = "button";
@@ -90,7 +91,7 @@ window.RaykoUI = (() => {
         if (!document.pictureInPictureEnabled) bPip.style.display = "none";
         const speedWrap = el("div", "ry-speedwrap");
         
-        row.append(bPlay, bBack, bFwd, bMute, vol, time, spacer, bNext, setWrap, bPip, bFs);
+        row.append(bPlay, bBack, bFwd, bMute, vol, time, liveBadge, spacer, bNext, setWrap, bPip, bFs);
         controls.append(progress, row);
         root.append(title, spinner, bigPlay, toast, subBox, controls);
 
@@ -115,8 +116,18 @@ window.RaykoUI = (() => {
             else video.pause();
         }
         function seekBy(d) {
+            if (root.classList.contains("ry-live")) return;
             video.currentTime = Math.max(0, Math.min(dur() || Infinity, video.currentTime + d));
             flash((d > 0 ? "+" : "") + d + " s");
+        }
+        function setLiveMode(enabled) {
+            root.classList.toggle("ry-live", !!enabled);
+            liveBadge.setAttribute("aria-label", enabled ? "Flux en direct" : "");
+            if (enabled) {
+                menu.classList.remove("open");
+                page = "main";
+            }
+            updateTime();
         }
         let pseudoFs = false;
         function fsActive() { return pseudoFs || document.fullscreenElement === root || document.webkitFullscreenElement === root; }
@@ -306,10 +317,8 @@ window.RaykoUI = (() => {
                 const actQ = quals.find(q => q.active);
                 if (langs.length) menu.appendChild(item("Langue", act ? act.label : "", () => { page = "lang"; renderMenu(); }));
                 if (quals.length) menu.appendChild(item("Qualité", actQ ? actQ.label : "", () => { page = "qual"; renderMenu(); }));
-                menu.append(
-                    item("Vitesse", video.playbackRate === 1 ? "Normale" : video.playbackRate + "x", () => { page = "speed"; renderMenu(); }),
-                    item("Sous-titres", current ? tlabel(current) : "Désactivés", () => { page = "subs"; renderMenu(); })
-                );
+                if (!root.classList.contains("ry-live")) menu.appendChild(item("Vitesse", video.playbackRate === 1 ? "Normale" : video.playbackRate + "x", () => { page = "speed"; renderMenu(); }));
+                menu.appendChild(item("Sous-titres", current ? tlabel(current) : "Désactivés", () => { page = "subs"; renderMenu(); }));
             } else if (page === "lang") {
                 menu.appendChild(header("Langue"));
                 langs.forEach(l => menu.appendChild(item(l.label, null, () => {
@@ -447,7 +456,7 @@ window.RaykoUI = (() => {
                 (list || []).forEach(s => addTrack(s.url, s.label, s.lang));
                 setTimeout(autoSelect, 80);
             },
-            toggleFs, fsActive
+            toggleFs, fsActive, setLiveMode
         };
         return root;
     }
