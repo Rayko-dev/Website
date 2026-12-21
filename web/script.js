@@ -556,9 +556,16 @@ function stopResumeTick() {
 }
 
 async function enterRaykoFullscreen() {
-    const target = DOM.playerWrapper || document.getElementById("playerSection") || document.documentElement;
-    if (document.fullscreenElement || !target?.requestFullscreen) return false;
-    try { await target.requestFullscreen({ navigationUI: "hide" }); return true; } catch (_) { return false; }
+    // Le composant .ry-player est le vrai lecteur : mettre toute la page
+    // en fullscreen laisse sa limite CSS max-height:78vh active.
+    const target = document.querySelector(".ry-player");
+    if (!target || document.fullscreenElement || !target.requestFullscreen) return false;
+    try {
+        await target.requestFullscreen({ navigationUI: "hide" });
+        return true;
+    } catch (_) {
+        return false;
+    }
 }
 
 async function playCinematicTransition(label, poster = "") {
