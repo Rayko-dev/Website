@@ -236,6 +236,238 @@
         .ban-ip-item { display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border);font-size:12px; }
         .ban-ip-list { max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:var(--bg); }
         code { background:rgba(255,255,255,0.05);padding:1px 4px;border-radius:3px;font-size:11px;font-family:monospace; }
+
+        /* Auth modal — correctif partagé catalogue / direct */
+        body[data-page="catalog"] #authModal.modal-overlay,
+        body[data-page="direct"] #authModal.modal-overlay {
+            z-index: 3000;
+            padding: 24px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        body[data-page="catalog"] #authModal .modal.auth-modal,
+        body[data-page="direct"] #authModal .modal.auth-modal {
+            position: relative;
+            display: block;
+            isolation: isolate;
+            width: min(470px, 100%);
+            max-width: 470px;
+            max-height: calc(100dvh - 48px);
+            overflow-x: hidden;
+            overflow-y: auto;
+            box-sizing: border-box;
+            padding: 30px;
+            margin: auto;
+            border: 1px solid var(--border-strong, rgba(168,85,247,.35));
+            border-radius: 20px;
+            background: #11101a;
+            color: #f5f0fa;
+            box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 35px rgba(168,85,247,.16);
+        }
+        body[data-page="catalog"] #authModal .auth-brand,
+        body[data-page="direct"] #authModal .auth-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            margin: 0 0 22px;
+            padding-right: 28px;
+        }
+        body[data-page="catalog"] #authModal .auth-brand > div:last-child,
+        body[data-page="direct"] #authModal .auth-brand > div:last-child { min-width: 0; }
+        body[data-page="catalog"] #authModal .auth-brand-mark,
+        body[data-page="direct"] #authModal .auth-brand-mark {
+            flex: 0 0 58px;
+            width: 58px;
+            height: 58px;
+            min-width: 58px;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            border-radius: 16px;
+        }
+        body[data-page="catalog"] #authModal .auth-brand-mark img,
+        body[data-page="direct"] #authModal .auth-brand-mark img {
+            display: block;
+            width: 42px;
+            height: 42px;
+            max-width: 42px;
+            max-height: 42px;
+            object-fit: contain;
+        }
+        body[data-page="catalog"] #authModal .auth-brand h2,
+        body[data-page="direct"] #authModal .auth-brand h2 {
+            margin: 2px 0 5px;
+            font-size: clamp(20px, 4vw, 27px);
+            line-height: 1.2;
+        }
+        body[data-page="catalog"] #authModal .auth-brand p,
+        body[data-page="direct"] #authModal .auth-brand p {
+            margin: 0;
+            color: var(--text-soft, #c4bbd0);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        body[data-page="catalog"] #authModal .auth-mode-label,
+        body[data-page="direct"] #authModal .auth-mode-label {
+            margin: 0 0 12px;
+            color: var(--purple-light, #c084fc);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+        body[data-page="catalog"] #authModal .auth-panels,
+        body[data-page="direct"] #authModal .auth-panels,
+        body[data-page="catalog"] #authModal .auth-panel,
+        body[data-page="direct"] #authModal .auth-panel,
+        body[data-page="catalog"] #authModal form,
+        body[data-page="direct"] #authModal form { width: 100%; min-width: 0; }
+        body[data-page="catalog"] #authModal .auth-panel:not(.active),
+        body[data-page="direct"] #authModal .auth-panel:not(.active) { display: none !important; }
+        body[data-page="catalog"] #authModal .auth-panel.active,
+        body[data-page="direct"] #authModal .auth-panel.active { display: block; }
+        body[data-page="catalog"] #authModal .form-group,
+        body[data-page="direct"] #authModal .form-group { margin: 0 0 15px; min-width: 0; }
+        body[data-page="catalog"] #authModal .form-group label,
+        body[data-page="direct"] #authModal .form-group label {
+            display: block;
+            margin: 0 0 7px;
+            color: var(--text-soft, #c4bbd0);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        body[data-page="catalog"] #authModal .auth-input-wrap,
+        body[data-page="direct"] #authModal .auth-input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            min-width: 0;
+            min-height: 48px;
+            padding: 0 13px;
+            border: 1px solid var(--border, rgba(192,132,252,.18));
+            border-radius: 9px;
+            background: #0d0b14;
+            box-sizing: border-box;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        body[data-page="catalog"] #authModal .auth-input-wrap:focus-within,
+        body[data-page="direct"] #authModal .auth-input-wrap:focus-within {
+            border-color: var(--purple, #a855f7);
+            box-shadow: 0 0 0 3px rgba(168,85,247,.15);
+        }
+        body[data-page="catalog"] #authModal .auth-input-wrap > span,
+        body[data-page="direct"] #authModal .auth-input-wrap > span {
+            flex: 0 0 auto;
+            color: var(--purple-light, #c084fc);
+            font-size: 16px;
+        }
+        body[data-page="catalog"] #authModal .auth-input-wrap input,
+        body[data-page="direct"] #authModal .auth-input-wrap input {
+            display: block;
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #fff;
+            box-shadow: none;
+            font: inherit;
+            font-size: 14px;
+        }
+        body[data-page="catalog"] #authModal .auth-input-wrap input:focus,
+        body[data-page="direct"] #authModal .auth-input-wrap input:focus { outline: 0; box-shadow: none; }
+        body[data-page="catalog"] #authModal .auth-submit,
+        body[data-page="direct"] #authModal .auth-submit {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            min-height: 48px;
+            margin-top: 8px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #a855f7, #7e22ce);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            box-sizing: border-box;
+        }
+        body[data-page="catalog"] #authModal .auth-error,
+        body[data-page="direct"] #authModal .auth-error {
+            min-height: 18px;
+            margin: 8px 0;
+            color: #fb7185;
+            font-size: 12px;
+            text-align: center;
+        }
+        body[data-page="catalog"] #authModal .auth-switch,
+        body[data-page="direct"] #authModal .auth-switch {
+            margin: 8px 0 0;
+            color: var(--text-soft, #c4bbd0);
+            font-size: 12px;
+            text-align: center;
+        }
+        body[data-page="catalog"] #authModal .auth-switch button,
+        body[data-page="direct"] #authModal .auth-switch button {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--purple-light, #c084fc);
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        body[data-page="catalog"] #authModal .modal-close,
+        body[data-page="direct"] #authModal .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(255,255,255,.04);
+            color: var(--text-soft);
+            font-size: 16px;
+            cursor: pointer;
+        }
+        @media (max-width: 520px) {
+            body[data-page="catalog"] #authModal.modal-overlay,
+            body[data-page="direct"] #authModal.modal-overlay { padding: 14px; }
+            body[data-page="catalog"] #authModal .modal.auth-modal,
+            body[data-page="direct"] #authModal .modal.auth-modal {
+                width: 100%;
+                max-width: 470px;
+                max-height: calc(100dvh - 28px);
+                padding: 24px 18px;
+            }
+            body[data-page="catalog"] #authModal .auth-brand,
+            body[data-page="direct"] #authModal .auth-brand { gap: 10px; }
+            body[data-page="catalog"] #authModal .auth-brand-mark,
+            body[data-page="direct"] #authModal .auth-brand-mark {
+                flex-basis: 48px;
+                width: 48px;
+                height: 48px;
+                min-width: 48px;
+            }
+            body[data-page="catalog"] #authModal .auth-brand-mark img,
+            body[data-page="direct"] #authModal .auth-brand-mark img {
+                width: 35px;
+                height: 35px;
+            }
+        }
+
     </style>
 </body>
 </html>
