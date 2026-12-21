@@ -1258,3 +1258,47 @@ body.theme-christmas .rayko-theme-option{background:#123323!important;border-col
 body.theme-christmas .rayko-theme-option.selected{border-color:#e8c474!important;box-shadow:0 0 0 1px #e8c474}
 body.theme-christmas .rayko-settings-save{background:linear-gradient(135deg,#a52b36,#145c3b)!important;border:1px solid #d5ad55!important}
 body.theme-christmas input,body.theme-christmas select{accent-color:#d5ad55}
+
+
+/* Catégories du catalogue — adaptation complète aux thèmes */
+body.theme-light .explorer-sidebar{
+  background:#fff!important;border-color:#d9dce3!important;
+}
+body.theme-light .filter-group h3{
+  color:#303744!important;border-bottom-color:#e1e4e9!important;
+}
+body.theme-light .filter-btn{
+  color:#454c58!important;border-color:transparent!important;background:transparent!important;
+}
+body.theme-light .filter-btn:hover{
+  color:#17191f!important;background:#eef0f4!important;border-color:#dfe2e8!important;
+}
+body.theme-light .filter-btn.active{
+  color:#fff!important;background:#252a33!important;border-color:#252a33!important;
+  box-shadow:0 3px 10px rgba(20,25,35,.12)!important;
+}
+body.theme-light .detail-categories span{
+  color:#252a33!important;background:#e9ebef!important;border:1px solid #d9dce3;
+}
+body.theme-christmas .explorer-sidebar{
+  background:#102d20!important;border-color:rgba(232,196,116,.24)!important;
+}
+body.theme-christmas .filter-group h3{
+  color:#e8c474!important;border-bottom-color:rgba(232,196,116,.2)!important;
+}
+body.theme-christmas .filter-btn{
+  color:#e5dfcf!important;border-color:transparent!important;background:transparent!important;
+}
+body.theme-christmas .filter-btn:hover{
+  color:#fff8e9!important;background:rgba(232,196,116,.09)!important;
+  border-color:rgba(232,196,116,.22)!important;
+}
+body.theme-christmas .filter-btn.active{
+  color:#fff8e9!important;
+  background:linear-gradient(110deg,rgba(165,43,54,.9),rgba(20,92,59,.95))!important;
+  border-color:#d5ad55!important;box-shadow:0 4px 14px rgba(0,0,0,.2)!important;
+}
+body.theme-christmas .detail-categories span{
+  color:#f1d58a!important;background:rgba(20,92,59,.55)!important;
+  border:1px solid rgba(232,196,116,.35);
+}
