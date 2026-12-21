@@ -1350,3 +1350,106 @@ body.theme-christmas #searchButton{
   background:linear-gradient(135deg,#a52b36,#145c3b)!important;
   border:1px solid #d5ad55!important;color:#fff8e9!important;
 }
+
+
+/* THEMES V3 — scrollbars, connexion et contrôles restants */
+html,body,*{
+  scrollbar-color: #b7a16b transparent;
+}
+body.theme-christmas{
+  scrollbar-color:#d5ad55 #071b13!important;
+}
+body.theme-christmas::-webkit-scrollbar,
+body.theme-christmas *::-webkit-scrollbar{width:9px;height:9px}
+body.theme-christmas::-webkit-scrollbar-track,
+body.theme-christmas *::-webkit-scrollbar-track{background:#071b13!important}
+body.theme-christmas::-webkit-scrollbar-thumb,
+body.theme-christmas *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a52b36,#d5ad55,#145c3b)!important;border:2px solid #071b13;border-radius:20px}
+body.theme-light{scrollbar-color:#555d69 #f5f6f8!important}
+body.theme-light::-webkit-scrollbar,
+body.theme-light *::-webkit-scrollbar{width:9px;height:9px}
+body.theme-light::-webkit-scrollbar-track,
+body.theme-light *::-webkit-scrollbar-track{background:#f5f6f8!important}
+body.theme-light::-webkit-scrollbar-thumb,
+body.theme-light *::-webkit-scrollbar-thumb{background:#737b88!important;border:2px solid #f5f6f8;border-radius:20px}
+
+/* Fenêtre de connexion / inscription */
+body.theme-christmas .modal-overlay:has(.auth-modal){background:rgba(2,15,9,.86)!important}
+body.theme-christmas .auth-modal{
+  background:linear-gradient(145deg,#153b29,#081b12 72%)!important;
+  border:1px solid rgba(232,196,116,.42)!important;
+  box-shadow:0 35px 110px rgba(0,0,0,.72),0 0 45px rgba(20,92,59,.18)!important;
+  color:#fff8e9!important;
+}
+body.theme-christmas .auth-modal:before{
+  background:radial-gradient(ellipse at 12% 0,rgba(165,43,54,.22),transparent 44%),radial-gradient(ellipse at 100% 100%,rgba(20,92,59,.2),transparent 42%)!important;
+}
+body.theme-christmas .auth-ambient-one{background:#a52b36!important}
+body.theme-christmas .auth-ambient-two{background:#d5ad55!important}
+body.theme-christmas .auth-brand-mark{
+  background:linear-gradient(145deg,rgba(165,43,54,.3),rgba(20,92,59,.3))!important;
+  border-color:rgba(232,196,116,.38)!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important;
+}
+body.theme-christmas .auth-brand-mark img{filter:drop-shadow(0 3px 8px rgba(232,196,116,.25))!important}
+body.theme-christmas .auth-overline,
+body.theme-christmas .auth-mode-label{color:#e8c474!important}
+body.theme-christmas .auth-brand h2 span{color:#e8c474!important;text-shadow:none!important}
+body.theme-christmas .auth-brand p,
+body.theme-christmas .auth-switch{color:#c9c4b5!important}
+body.theme-christmas .auth-switch button{color:#e8c474!important}
+body.theme-christmas .auth-tab{color:#e5dfcf!important}
+body.theme-christmas .auth-tab.active{
+  color:#fff8e9!important;background:linear-gradient(110deg,#a52b36,#145c3b)!important;
+  box-shadow:inset 0 -2px #d5ad55!important;
+}
+body.theme-christmas .auth-input-wrap{
+  background:rgba(3,18,11,.72)!important;border-color:rgba(232,196,116,.24)!important;
+}
+body.theme-christmas .auth-input-wrap>span{color:#e8c474!important}
+body.theme-christmas .auth-input-wrap:focus-within{
+  border-color:#d5ad55!important;box-shadow:0 0 0 3px rgba(213,173,85,.13)!important;
+}
+body.theme-christmas .auth-modal .form-group label{color:#e5dfcf!important}
+body.theme-christmas .auth-modal .form-group input{color:#fff8e9!important}
+body.theme-christmas .auth-modal .form-group input::placeholder{color:#9eaa9d!important}
+body.theme-christmas .auth-modal .auth-submit{
+  background:linear-gradient(110deg,#a52b36,#145c3b)!important;
+  border:1px solid #d5ad55!important;color:#fff8e9!important;
+  box-shadow:0 9px 24px rgba(0,0,0,.24)!important;
+}
+body.theme-christmas .auth-modal .auth-submit:hover{box-shadow:0 12px 28px rgba(0,0,0,.32)!important}
+body.theme-christmas .auth-modal .modal-close{
+  color:#f1d58a!important;background:rgba(232,196,116,.1)!important;border-color:rgba(232,196,116,.22)!important;
+}
+body.theme-christmas .auth-modal .auth-error{color:#ffb4a9!important}
+
+/* Contrôles communs générés par les différentes vues */
+body.theme-christmas button:not(.admin-ban-confirm):not(.resume-menu-delete):not(.banned-logout):not(.modal-close):not(.auth-submit):not(.auth-tab):not(.filter-btn){
+  accent-color:#d5ad55;
+}
+body.theme-christmas .resume-reload:hover,
+body.theme-christmas .resume-menu-btn:hover{color:#fff8e9!important;background:rgba(165,43,54,.85)!important}
+body.theme-christmas .resume-menu{background:#102d20!important;border-color:rgba(232,196,116,.4)!important}
+body.theme-christmas .resume-menu button{color:#fff8e9!important}
+body.theme-christmas .resume-menu button:hover{background:rgba(232,196,116,.13)!important}
+body.theme-christmas .progress-bar-fill{background:linear-gradient(90deg,#a52b36,#d5ad55,#145c3b)!important}
+body.theme-christmas .resume-badge{color:#f1d58a!important}
+body.theme-christmas .loading-spinner{border-color:rgba(232,196,116,.2)!important;border-top-color:#d5ad55!important}
+body.theme-christmas .back-button:hover{border-color:#d5ad55!important;color:#f1d58a!important}
+body.theme-christmas .detail-meta span{background:rgba(20,92,59,.3)!important;border-color:rgba(232,196,116,.24)!important}
+body.theme-christmas :focus-visible{outline-color:#d5ad55!important}
+body.theme-light .auth-modal{
+  background:linear-gradient(145deg,#fff,#f0f2f5)!important;border-color:#d5d9e1!important;
+  box-shadow:0 30px 90px rgba(20,25,35,.22)!important;color:#17191f!important;
+}
+body.theme-light .auth-brand h2{color:#17191f!important}
+body.theme-light .auth-brand h2 span,body.theme-light .auth-overline,body.theme-light .auth-mode-label{color:#303744!important;text-shadow:none!important}
+body.theme-light .auth-brand p,body.theme-light .auth-switch{color:#626b78!important}
+body.theme-light .auth-switch button{color:#20242c!important}
+body.theme-light .auth-tab.active,body.theme-light .auth-modal .auth-submit{background:#252a33!important;color:#fff!important}
+body.theme-light .auth-input-wrap{background:#f5f6f8!important;border-color:#d5d9e1!important}
+body.theme-light .auth-input-wrap>span{color:#454c58!important}
+body.theme-light .auth-modal .form-group label{color:#303744!important}
+body.theme-light .auth-modal .form-group input{color:#17191f!important}
+body.theme-light .auth-modal .form-group input::placeholder{color:#858c98!important}
+body.theme-light .auth-modal .modal-close{color:#303744!important;background:#e8eaf0!important}
