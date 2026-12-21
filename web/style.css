@@ -1787,3 +1787,49 @@ body.theme-christmas .background-effects::before {
 @media (prefers-reduced-motion: reduce) {
   .background-effects::before { animation: none !important; opacity: .44 !important; }
 }
+
+
+/* Retour au fond classique à deux halos — statique pour éviter le lag */
+.background-effects {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  background: none !important;
+  contain: none !important;
+}
+.background-effects::before,
+.background-effects::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
+.background-glow {
+  display: block !important;
+  position: absolute !important;
+  border-radius: 50% !important;
+  filter: blur(72px) !important;
+  opacity: .28 !important;
+  animation: none !important;
+  transform: translateZ(0);
+  will-change: auto !important;
+}
+.glow-one {
+  width: 520px !important;
+  height: 520px !important;
+  top: -160px !important;
+  left: -120px !important;
+  bottom: auto !important;
+  right: auto !important;
+  background: #7e22ce !important;
+}
+.glow-two {
+  width: 460px !important;
+  height: 460px !important;
+  bottom: -180px !important;
+  right: -100px !important;
+  top: auto !important;
+  left: auto !important;
+  background: #0891b2 !important;
+}
