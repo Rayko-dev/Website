@@ -1640,3 +1640,55 @@ body.theme-light .settings-card, body.theme-light .profile-card {
     transition: none !important;
   }
 }
+
+
+/* RAYKOSTREAM — fond atmosphérique, sans grosses bulles */
+body {
+  background-color: var(--bg, #080910) !important;
+  background-image:
+    radial-gradient(ellipse 75% 38% at 50% -12%, rgba(116,72,190,.15), transparent 72%),
+    radial-gradient(ellipse 48% 34% at 4% 42%, rgba(38,105,135,.10), transparent 76%),
+    radial-gradient(ellipse 55% 40% at 96% 78%, rgba(94,57,145,.10), transparent 78%),
+    linear-gradient(160deg, #090a12 0%, #0c0d17 48%, #090b13 100%) !important;
+  background-attachment: fixed !important;
+}
+.background-glow { display:none !important; }
+.background-effects {
+  background:
+    linear-gradient(118deg, transparent 12%, rgba(89,75,155,.045) 34%, transparent 52%),
+    linear-gradient(72deg, transparent 48%, rgba(37,119,145,.04) 66%, transparent 86%);
+}
+.background-effects::before {
+  content:"";
+  position:absolute;
+  inset:-15%;
+  pointer-events:none;
+  opacity:.7;
+  background:
+    radial-gradient(ellipse 60% 16% at 24% 18%, rgba(130,91,190,.10), transparent 72%),
+    radial-gradient(ellipse 52% 13% at 78% 52%, rgba(48,133,153,.075), transparent 75%),
+    radial-gradient(ellipse 70% 18% at 42% 88%, rgba(91,70,153,.07), transparent 74%);
+  filter:blur(34px);
+}
+.background-grid {
+  opacity:.22 !important;
+  background-size:84px 84px !important;
+  mask-image:linear-gradient(to bottom, rgba(0,0,0,.5), transparent 85%) !important;
+}
+body.theme-light {
+  background-image:
+    radial-gradient(ellipse 75% 38% at 50% -12%, rgba(104,119,160,.11), transparent 72%),
+    radial-gradient(ellipse 48% 34% at 4% 42%, rgba(73,145,164,.07), transparent 76%),
+    linear-gradient(160deg, #f5f6fa 0%, #edf0f6 55%, #f7f8fb 100%) !important;
+}
+body.theme-christmas {
+  background-image:
+    radial-gradient(ellipse 70% 34% at 50% -12%, rgba(165,43,54,.12), transparent 72%),
+    radial-gradient(ellipse 48% 32% at 4% 45%, rgba(20,92,59,.10), transparent 76%),
+    linear-gradient(160deg, #07150f 0%, #0b1c15 55%, #08130f 100%) !important;
+}
+body.theme-christmas .background-effects::before {
+  background:
+    radial-gradient(ellipse 60% 16% at 24% 18%, rgba(165,43,54,.09), transparent 72%),
+    radial-gradient(ellipse 52% 13% at 78% 52%, rgba(20,92,59,.09), transparent 75%);
+}
