@@ -2440,52 +2440,14 @@ function applyRaykoGraphicsPreset(value){
  document.body.classList.add(RAYKO_GRAPHICS_PRESETS[preset].className);return preset;
 }
 
-const RAYKO_THEME_KEY = "rayko-stream:theme";
-const RAYKO_THEMES = {
-  default: { label: "Noir & violet", description: "Le thème original RaykoStream." },
-  light: { label: "Noir & blanc", description: "Une interface claire, blanche et épurée." },
-  christmas: { label: "Noël", description: "Une ambiance festive rouge, verte et dorée." }
-};
-function applyRaykoTheme(value) {
-  const theme = RAYKO_THEMES[value] ? value : "default";
-  try { localStorage.setItem(RAYKO_THEME_KEY, theme); } catch {}
+function applyRaykoTheme() {
   document.body.classList.remove("theme-light", "theme-christmas");
-  if (theme === "light") document.body.classList.add("theme-light");
-  if (theme === "christmas") document.body.classList.add("theme-christmas");
-  return theme;
+  try { localStorage.removeItem("rayko-stream:theme"); } catch {}
+  return "default";
 }
-function getRaykoTheme() {
-  try { const value = localStorage.getItem(RAYKO_THEME_KEY); return RAYKO_THEMES[value] ? value : "default"; }
-  catch { return "default"; }
-}
-applyRaykoTheme(getRaykoTheme());
-function showRaykoThemes() {
-  document.getElementById("raykoThemesModal")?.remove();
-  const current = getRaykoTheme();
-  const modal = document.createElement("div");
-  modal.id = "raykoThemesModal";
-  modal.className = "rayko-settings-overlay";
-  modal.innerHTML = `
-    <section class="rayko-settings-panel rayko-themes-panel" role="dialog" aria-modal="true" aria-labelledby="raykoThemesTitle">
-      <header><div><span class="rayko-settings-eyebrow">PERSONNALISATION</span><h2 id="raykoThemesTitle">Choisir un thème</h2></div><button type="button" class="rayko-settings-close" aria-label="Fermer">×</button></header>
-      <p class="rayko-settings-hint">Sélectionne une apparence. Ton choix est sauvegardé automatiquement sur cet appareil.</p>
-      <div class="rayko-theme-list">
-        <button type="button" class="rayko-theme-option theme-preview-default ${current==="default"?"selected":""}" data-theme="default"><span class="rayko-theme-swatch"></span><span><strong>Noir & violet</strong><small>Thème original RaykoStream</small></span><i>✓</i></button>
-        <button type="button" class="rayko-theme-option theme-preview-light ${current==="light"?"selected":""}" data-theme="light"><span class="rayko-theme-swatch"></span><span><strong>Noir & blanc</strong><small>Interface claire et minimaliste</small></span><i>✓</i></button>
-        <button type="button" class="rayko-theme-option theme-preview-christmas ${current==="christmas"?"selected":""}" data-theme="christmas"><span class="rayko-theme-swatch"></span><span><strong>🎄 Noël</strong><small>Rouge, vert sapin et doré</small></span><i>✓</i></button>
-      </div>
-      <footer><button type="button" class="rayko-settings-reset">Thème par défaut</button><button type="button" class="rayko-settings-save">Fermer</button></footer>
-    </section>`;
-  document.body.appendChild(modal);
-  const close=()=>modal.remove();
-  modal.querySelector(".rayko-settings-close").addEventListener("click",close);
-  modal.querySelector(".rayko-settings-save").addEventListener("click",close);
-  modal.querySelector(".rayko-settings-reset").addEventListener("click",()=>{applyRaykoTheme("default");modal.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("selected",b.dataset.theme==="default"));});
-  modal.querySelectorAll("[data-theme]").forEach(button=>button.addEventListener("click",()=>{applyRaykoTheme(button.dataset.theme);modal.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("selected",b===button));}));
-  modal.addEventListener("click",e=>{if(e.target===modal)close();});
-  const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey);}};
-  document.addEventListener("keydown",onKey);
-}
+function getRaykoTheme() { return "default"; }
+applyRaykoTheme();
+function showRaykoThemes() { return; }
 
 function showSoundSettings() {
     document.getElementById("soundSettingsModal")?.remove();
@@ -2503,7 +2465,6 @@ function showSoundSettings() {
     modal.innerHTML = `
       <section class="rayko-settings-panel" role="dialog" aria-modal="true" aria-labelledby="raykoSettingsTitle">
         <header><div><span class="rayko-settings-eyebrow">PERSONNALISATION</span><h2 id="raykoSettingsTitle">Paramètres des sons</h2></div><button type="button" class="rayko-settings-close" aria-label="Fermer">×</button></header>
-        <button type="button" class="rayko-open-themes" id="raykoOpenThemes">🎨 Thèmes <span>Choisir l’apparence →</span></button>
         <label class="rayko-sound-toggle"><input id="raykoSoundsEnabled" type="checkbox" ${settings.enabled?"checked":""}><span>Activer les sons d'interface</span></label>
         <div class="rayko-volume-row"><label for="raykoSoundVolume">Volume des effets</label><strong id="raykoVolumeValue">${settings.volume}%</strong></div>
         <input id="raykoSoundVolume" class="rayko-volume-slider" type="range" min="0" max="100" value="${settings.volume}">
