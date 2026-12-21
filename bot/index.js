@@ -22,7 +22,7 @@ function setMoney(v) { const c = loadConfig(); c.money = v; saveConfig(c); }
 client.once("ready", async () => {
   console.log(`Bot RaykoStream connecté en tant que ${client.user.tag}`);
   client.user.setPresence({
-    activities: [{ name: "Regarde RaykoStream (raykowebsite.site)", type: ActivityType.Streaming, url: "https://www.twitch.tv/raykostream" }],
+    activities: [{ name: "Regarde RaykoStream", type: ActivityType.Watching }],
     status: "online"
   });
 
