@@ -87,6 +87,7 @@ const CONFIG = {
         SHEET: id => `/media/${id}/sheet`,
         SEASON: (id, s) => `/media/${id}/season/${s}`,
         EPISODE: (id, s, e) => `/stream/${id}/episode?season=${s}&episode=${e}`,
+        MOVIE: id => `/stream/${id}/`,
         LIVE: () => `/tv/`,
         CATALOG_MOVIES: (page = 1) => `/catalog/movies?page=${page}&sortBy=newest&types=*&categoriesIds=*&franchisesIds=*&displayMode=large&perPage=20`
     }
@@ -1850,6 +1851,39 @@ function getStreamUrl(response) {
     return direct && isAuthorizedMediaUrl(direct) ? direct : "";
 }
 
+// Certains films sont exposés comme S1E1 ; essayer la route film si nécessaire.
+async function resolvePlaybackStream(id, season, episode, allowMovieFallback = false, isCurrent = () => true) {
+    const endpoints = [CONFIG.ENDPOINTS.EPISODE(id, season, episode)];
+    if (allowMovieFallback) endpoints.push(CONFIG.ENDPOINTS.MOVIE(id));
+
+    for (const endpoint of endpoints) {
+        if (!isCurrent()) return null;
+        let response;
+        try {
+            response = await apiRequest(endpoint);
+        } catch (error) {
+            // Ne pas contourner les refus d'accès de l'API.
+            if (/^Erreur HTTP (401|403)$/.test(error?.message || "")) throw error;
+            continue;
+        }
+        if (!isCurrent()) return null;
+        const url = getStreamUrl(response);
+        if (url) return { response, url };
+    }
+    return null;
+}
+
+function applyPlaybackStream(response, url) {
+    setPlayerSource(url);
+    applySubtitles(response);
+    const d = getData(response) || {};
+    updateLanguageMenu(collectSources([
+        ...(Array.isArray(d.sources) ? d.sources : []),
+        ...(Array.isArray(d.items?.sources) ? d.items.sources : []),
+        ...(Array.isArray(d.items) ? d.items : [])
+    ]), url);
+}
+
 function openPlayer(title) {
     showElement(DOM.playerSection);
     if (DOM.playerTitle) DOM.playerTitle.textContent = title;
@@ -2037,9 +2071,12 @@ async function downloadEpisodes(queue) {
 }
 
 async function playMovie(sheet, options = {}) {
+    const requestId = ++STATE.episodeRequestId;
+    const isCurrent = () => requestId === STATE.episodeRequestId;
     enterRaykoFullscreen();
     playRaykoSound("launch");
     await playCinematicTransition(getMediaTitle(sheet), getMediaPoster(sheet));
+    if (!isCurrent()) return;
     // Films : désactiver explicitement le mode TV en direct.
     initializePlayer()?.setLiveMode(false);
     if (!options.fromRoute) pushUrl(buildWatchUrl(getMediaTitle(sheet)));
@@ -2052,8 +2089,17 @@ async function playMovie(sheet, options = {}) {
             const first = typeof src === "string" ? src : src.url;
             setPlayerSource(first); updateLanguageMenu(collectSources(urls), first); return;
         }
-        if (DOM.playerMessage) DOM.playerMessage.textContent = "Aucune source.";
-    } catch { if (DOM.playerMessage) DOM.playerMessage.textContent = "Erreur."; }
+        const id = getMediaId(sheet) ?? getCurrentMediaId();
+        if (id) {
+            const stream = await resolvePlaybackStream(id, 1, 1, true, isCurrent);
+            if (!isCurrent()) return;
+            if (stream) {
+                applyPlaybackStream(stream.response, stream.url);
+                return;
+            }
+        }
+        if (DOM.playerMessage) DOM.playerMessage.textContent = "Aucune source disponible.";
+    } catch { if (isCurrent() && DOM.playerMessage) DOM.playerMessage.textContent = "Erreur."; }
 }
 
 async function playEpisode(seasonNumber, episodeNumber, options = {}) {
@@ -2073,11 +2119,16 @@ async function playEpisode(seasonNumber, episodeNumber, options = {}) {
     const epName = ep ? (ep.title || ep.name || ep.episode_title || "") : "";
     openPlayer(`${getMediaTitle(STATE.currentSheet)} — Saison ${seasonNumber}, Épisode ${episodeNumber}${epName ? ` — ${epName}` : ""}`);
     try {
-        const r = await apiRequest(CONFIG.ENDPOINTS.EPISODE(id, seasonNumber, episodeNumber));
-        if (requestId !== STATE.episodeRequestId) return;
-        const url = getStreamUrl(r); if (!url) throw new Error("Aucune source.");
-        setPlayerSource(url); applySubtitles(r);
-        { const d = getData(r) || {}; updateLanguageMenu(collectSources([...(Array.isArray(d.sources) ? d.sources : []), ...(Array.isArray(d.items?.sources) ? d.items.sources : []), ...(Array.isArray(d.items) ? d.items : [])]), url); }
+        const isCurrent = () => requestId === STATE.episodeRequestId;
+        // Réserver la route film à S1E1 pour ne pas jouer le mauvais épisode.
+        const allowMovieFallback = Number(seasonNumber) === 1 && Number(episodeNumber) === 1;
+        const stream = await resolvePlaybackStream(id, seasonNumber, episodeNumber, allowMovieFallback, isCurrent);
+        if (!isCurrent()) return;
+        if (!stream) {
+            if (DOM.playerMessage) DOM.playerMessage.textContent = "Aucune source disponible.";
+            return;
+        }
+        applyPlaybackStream(stream.response, stream.url);
         renderEpisodeNavigation();
     } catch {
         if (requestId !== STATE.episodeRequestId) return;
