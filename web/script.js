@@ -1851,26 +1851,13 @@ function getStreamUrl(response) {
     return direct && isAuthorizedMediaUrl(direct) ? direct : "";
 }
 
-// Certains films sont exposés comme S1E1 ; essayer la route film si nécessaire.
-async function resolvePlaybackStream(id, season, episode, allowMovieFallback = false, isCurrent = () => true) {
-    const endpoints = [CONFIG.ENDPOINTS.EPISODE(id, season, episode)];
-    if (allowMovieFallback) endpoints.push(CONFIG.ENDPOINTS.MOVIE(id));
-
-    for (const endpoint of endpoints) {
-        if (!isCurrent()) return null;
-        let response;
-        try {
-            response = await apiRequest(endpoint);
-        } catch (error) {
-            // Ne pas contourner les refus d'accès de l'API.
-            if (/^Erreur HTTP (401|403)$/.test(error?.message || "")) throw error;
-            continue;
-        }
-        if (!isCurrent()) return null;
-        const url = getStreamUrl(response);
-        if (url) return { response, url };
-    }
-    return null;
+// Films et séries utilisent chacun leur propre route, sans requête de secours.
+async function resolvePlaybackStream(endpoint, isCurrent = () => true) {
+    if (!isCurrent()) return null;
+    const response = await apiRequest(endpoint);
+    if (!isCurrent()) return null;
+    const url = getStreamUrl(response);
+    return url ? { response, url } : null;
 }
 
 function applyPlaybackStream(response, url) {
@@ -1962,7 +1949,10 @@ function setDownloadProgress(p, title, msg) {
 async function fetchEpisodeStream(season, episode, signal) {
     const id = getCurrentMediaId();
     if (!id) throw new Error("Fiche introuvable.");
-    const response = await fetch(CONFIG.API_BASE + CONFIG.ENDPOINTS.EPISODE(id, season, episode), {
+    const endpoint = getMediaType(STATE.currentSheet ?? STATE.currentMedia) === "movie"
+        ? CONFIG.ENDPOINTS.MOVIE(id)
+        : CONFIG.ENDPOINTS.EPISODE(id, season, episode);
+    const response = await fetch(CONFIG.API_BASE + endpoint, {
         headers: { Accept: "application/json" }, signal
     });
     if (!response.ok) throw new Error("Impossible de récupérer la source (HTTP " + response.status + ").");
@@ -2083,15 +2073,9 @@ async function playMovie(sheet, options = {}) {
     STATE.currentQuality = "auto";
     openPlayer(getMediaTitle(sheet));
     try {
-        const urls = Array.isArray(sheet.urls) ? sheet.urls : [];
-        const src = urls.find(i => { const u = typeof i === "string" ? i : i?.url; return u && isAuthorizedMediaUrl(u); });
-        if (src) {
-            const first = typeof src === "string" ? src : src.url;
-            setPlayerSource(first); updateLanguageMenu(collectSources(urls), first); return;
-        }
         const id = getMediaId(sheet) ?? getCurrentMediaId();
         if (id) {
-            const stream = await resolvePlaybackStream(id, 1, 1, true, isCurrent);
+            const stream = await resolvePlaybackStream(CONFIG.ENDPOINTS.MOVIE(id), isCurrent);
             if (!isCurrent()) return;
             if (stream) {
                 applyPlaybackStream(stream.response, stream.url);
@@ -2103,6 +2087,10 @@ async function playMovie(sheet, options = {}) {
 }
 
 async function playEpisode(seasonNumber, episodeNumber, options = {}) {
+    // Une ancienne URL S1E1 ne doit pas faire passer un film par la route épisode.
+    if (STATE.currentSheet && getMediaType(STATE.currentSheet) === "movie") {
+        return playMovie(STATE.currentSheet, options);
+    }
     enterRaykoFullscreen();
     playRaykoSound("launch");
     const chosenEpisode = STATE.currentEpisodes.find((i, idx) => getEpisodeNumber(i, idx) === episodeNumber);
@@ -2120,9 +2108,7 @@ async function playEpisode(seasonNumber, episodeNumber, options = {}) {
     openPlayer(`${getMediaTitle(STATE.currentSheet)} — Saison ${seasonNumber}, Épisode ${episodeNumber}${epName ? ` — ${epName}` : ""}`);
     try {
         const isCurrent = () => requestId === STATE.episodeRequestId;
-        // Réserver la route film à S1E1 pour ne pas jouer le mauvais épisode.
-        const allowMovieFallback = Number(seasonNumber) === 1 && Number(episodeNumber) === 1;
-        const stream = await resolvePlaybackStream(id, seasonNumber, episodeNumber, allowMovieFallback, isCurrent);
+        const stream = await resolvePlaybackStream(CONFIG.ENDPOINTS.EPISODE(id, seasonNumber, episodeNumber), isCurrent);
         if (!isCurrent()) return;
         if (!stream) {
             if (DOM.playerMessage) DOM.playerMessage.textContent = "Aucune source disponible.";
