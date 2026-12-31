@@ -1931,7 +1931,7 @@ function ensureDownloadPanel() {
     });
 }
 
-function setDownloadProgress(p, title, msg) {
+function setDownloadProgress(p, title, msg, indeterminate = false) {
     const box = document.getElementById("downloadProgressBox"); if (!box) return;
     const v = Math.max(0, Math.min(100, Number(p) || 0));
     const fill = document.getElementById("downloadProgressFill");
@@ -1939,7 +1939,7 @@ function setDownloadProgress(p, title, msg) {
     const heading = document.getElementById("downloadProgressTitle");
     const message = document.getElementById("downloadProgressMessage");
     box.hidden = false;
-    const nextPercent = `${Math.round(v)} %`;
+    const nextPercent = indeterminate ? "—" : `${Math.round(v)} %`;
     if (fill && fill.style.width !== `${v}%`) fill.style.width = `${v}%`;
     if (percent && percent.textContent !== nextPercent) percent.textContent = nextPercent;
     if (heading && heading.textContent !== title) heading.textContent = title;
@@ -1985,21 +1985,6 @@ async function downloadOneEpisode(season, episode, index, total) {
     STATE.downloadJob = id;
 
     try {
-        while (!STATE.downloadCancelled) {
-            const statusResponse = await fetch("/api/download/" + encodeURIComponent(id) + "/status", {
-                headers: authHeaders(), cache: "no-store", signal
-            });
-            const status = await statusResponse.json().catch(() => ({}));
-            if (!statusResponse.ok) throw new Error(status.error || "Impossible de lire la progression.");
-            const current = Math.max(0, Math.min(100, Number(status.percent) || 0));
-            const global = ((index + current / 100) / total) * 100;
-            setDownloadProgress(global, "Épisode " + (index + 1) + "/" + total + " — S" + season + "E" + episode, status.message || "Téléchargement en cours…");
-            if (status.state === "error") throw new Error(status.error || "Le serveur n'a pas pu télécharger cet épisode.");
-            if (status.state === "done") break;
-            if (status.state === "cancelled") throw new Error("Téléchargement annulé.");
-            await new Promise(resolve => setTimeout(resolve, 800));
-        }
-        if (STATE.downloadCancelled) throw new Error("Annulé.");
         if (!payload.key) throw new Error("Le serveur n’a pas fourni le lien de téléchargement sécurisé.");
         const nativeUrl = "/api/download/" + encodeURIComponent(id) + "/file?key=" + encodeURIComponent(payload.key);
         const anchor = document.createElement("a");
@@ -2010,7 +1995,25 @@ async function downloadOneEpisode(season, episode, index, total) {
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
-        setDownloadProgress(((index + 1) / total) * 100, "Épisode " + (index + 1) + "/" + total, "Téléchargement natif lancé dans Firefox.");
+        setDownloadProgress(index / total * 100, "Épisode " + (index + 1) + "/" + total, "Démarrage du téléchargement dans le navigateur…", true);
+
+        // Le fichier est transmis pendant sa conversion ; /status ne sert plus qu'à afficher la progression.
+        while (!STATE.downloadCancelled) {
+            const statusResponse = await fetch("/api/download/" + encodeURIComponent(id) + "/status", {
+                headers: authHeaders(), cache: "no-store", signal
+            });
+            const status = await statusResponse.json().catch(() => ({}));
+            if (!statusResponse.ok) throw new Error(status.error || "Impossible de lire la progression.");
+            const current = Math.max(0, Math.min(100, Number(status.percent) || 0));
+            const global = ((index + current / 100) / total) * 100;
+            setDownloadProgress(global, "Épisode " + (index + 1) + "/" + total + " — S" + season + "E" + episode, status.message || "Téléchargement en cours…", status.percent == null);
+            if (status.state === "error") throw new Error(status.error || "Le serveur n'a pas pu télécharger cet épisode.");
+            if (status.state === "done") break;
+            if (status.state === "cancelled") throw new Error("Téléchargement annulé.");
+            await new Promise(resolve => setTimeout(resolve, 800));
+        }
+        if (STATE.downloadCancelled) throw new Error("Annulé.");
+        setDownloadProgress(((index + 1) / total) * 100, "Épisode " + (index + 1) + "/" + total, "Téléchargement terminé.");
     } finally {
         if (STATE.downloadJob === id) STATE.downloadJob = null;
         if (STATE.downloadCancelled) {
@@ -2048,7 +2051,7 @@ async function downloadEpisodes(queue) {
         if (STATE.downloadCancelled) {
             setDownloadProgress(0, "Annulé", "Le téléchargement a été arrêté.");
         } else {
-            setDownloadProgress(100, "Terminé", total + " épisode(s) envoyé(s) au navigateur.");
+            setDownloadProgress(100, "Terminé", total + " épisode(s) téléchargé(s).");
         }
     } catch (error) {
         const message = error?.name === "AbortError" ? "Téléchargement annulé." : (error?.message || "Erreur de téléchargement.");

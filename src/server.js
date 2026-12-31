@@ -15,7 +15,7 @@ const HOST = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
 const ROUTES = { "/catalog": "catalog.html", "/direct": "direct.html", "/home": "home.html" };
 const ALLOWED_HOSTS = (process.env.ALLOWED_MEDIA_HOSTS || "free.finepulfe.xyz,northlive.lol,pro1.goliath.website")
   .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-const { startJob, getJob, cancelJob, safeName } = require("./download");
+const { startJob, streamJob, getJob, cancelJob, safeName } = require("./download");
 const downloadOwners = new Map();
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -673,7 +673,8 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const url = validateUrl(body.url);
       const filename = safeName(body.filename);
-      const job = startJob(url, filename);
+      const job = startJob(url, filename, validateUrl);
+      for (const id of downloadOwners.keys()) if (!getJob(id)) downloadOwners.delete(id);
       const downloadKey = crypto.randomBytes(24).toString("hex");
       downloadOwners.set(job.id, { username: user.username, key: downloadKey });
       return send(res, 202, { id: job.id, key: downloadKey });
@@ -700,23 +701,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { state: job.state, percent: job.percent, message: job.message, error: job.error });
     }
     if (req.method === "GET" && action === "file") {
-      if (job.state !== "done") return send(res, 409, { error: "Le fichier n'est pas prêt." });
-      let stat;
-      try { stat = fs.statSync(job.file); }
-      catch { cancelJob(id); downloadOwners.delete(id); return send(res, 410, { error: "Le fichier a expiré." }); }
-      res.writeHead(200, {
-        "Content-Type": "video/mp4",
-        "Content-Length": stat.size,
-        "Content-Disposition": `attachment; filename="${job.filename}"`,
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff"
-      });
-      const stream = fs.createReadStream(job.file);
-      stream.pipe(res);
-      stream.on("close", () => {
+      if (job.state !== "working" || job.started) return send(res, 409, { error: "Ce téléchargement a déjà été lancé ou a expiré." });
+      res.once("close", () => {
         const timer = setTimeout(() => { cancelJob(id); downloadOwners.delete(id); }, 60_000);
         timer.unref?.();
       });
+      if (!streamJob(job, res)) return send(res, 409, { error: "Ce téléchargement n'est plus disponible." });
       return;
     }
     if (req.method === "DELETE") {
