@@ -608,6 +608,9 @@ function startCinema(title, subtitle, resuming = false) {
         return `<path d="M-20 ${188 + y} C290 ${160 + y * 3.2} 356 ${510 - y} 695 303 S1120 ${127 + y * 2} 1460 ${405 - y * 1.6}"/>`;
     }).join("");
     layer.innerHTML = `
+        <video class="cinema-background-video" autoplay muted loop playsinline aria-hidden="true">
+            <source src="/liquid-glass-background.mp4" type="video/mp4">
+        </video>
         <div class="cinema-light" aria-hidden="true">
             <svg class="cinema-waves" viewBox="0 0 1440 600" preserveAspectRatio="none">
                 <defs>
