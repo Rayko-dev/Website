@@ -2405,7 +2405,7 @@ async function refreshAuth() {
     console.log("[Auth] refreshAuth called, token:", authToken ? "present" : "none");
     try {
         const res = await fetch("/api/auth/me", { headers: authHeaders() });
-        console.log("[Auth] /api/auth/me response:", res.status);
+        if (!res.ok) throw new Error("Vérification de la session indisponible.");
         const data = await res.json();
         console.log("[Auth] /api/auth/me data:", data);
         if (data.authenticated) {
@@ -2422,10 +2422,8 @@ async function refreshAuth() {
             clearStoredToken();
         }
     } catch (err) {
+        // A temporary deployment or network error does not invalidate the session.
         console.error("[Auth] refreshAuth error:", err);
-        authUser = null;
-        authToken = null;
-        clearStoredToken();
     }
     updateAccountButton();
     return authUser;
@@ -3121,15 +3119,15 @@ async function loadAdminCreds() {
         container.innerHTML = `
             <div style="margin-bottom:12px;">
                 <h4 style="margin:0 0 8px 0;font-size:14px;">Comptes utilisateurs</h4>
-                <p style="font-size:12px;color:var(--text-soft);margin:0;">${users.length} compte(s). Le mot de passe est stocké en clair.</p>
+                <p style="font-size:12px;color:var(--text-soft);margin:0;">${users.length} compte(s).</p>
             </div>
             <table class="admin-table">
-                <thead><tr><th>Utilisateur</th><th>Mot de passe</th><th>Rôle</th><th>Dernière IP</th></tr></thead>
+                <thead><tr><th>Utilisateur</th><th>Création</th><th>Rôle</th><th>Dernière IP</th></tr></thead>
                 <tbody>
                     ${users.map(u => `
                         <tr>
                             <td>${escapeHTML(u.username)}</td>
-                            <td><code>${escapeHTML(u.password || "")}</code></td>
+                            <td>${u.createdAt ? new Date(u.createdAt).toLocaleDateString("fr-FR") : "—"}</td>
                             <td>${escapeHTML(u.role)}</td>
                             <td>${escapeHTML(u.lastIP || "-")}</td>
                         </tr>

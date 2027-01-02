@@ -24,17 +24,19 @@ const MIME = {
   ".jpeg": "image/jpeg", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"
 };
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", "data");
-const USERS_FILE = path.join(DATA_DIR, "users.json");
-const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
-const BANNED_FILE = path.join(DATA_DIR, "banned.json");
+const { openStore, StorageError } = require("./store");
+const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+if (process.env.RAILWAY_ENVIRONMENT_ID && !volume) {
+  throw new Error("Un volume Railway est requis pour conserver les comptes.");
+}
+const DATA_DIR = volume || process.env.DATA_DIR || path.join(__dirname, "..", "data");
+const { data: store, save: saveStore } = openStore(DATA_DIR);
 const ADMIN_IPS = (process.env.ADMIN_IPS || "90.29.151.43")
   .split(",").map(v => v.trim()).filter(Boolean);
 const ADMIN_USERS = (process.env.ADMIN_USERS || "")
   .split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
 
 const ACTIVITY_FILE = path.join(DATA_DIR, "activity.log");
-const RESUME_FILE = path.join(DATA_DIR, "resume.json");
 const NORTHLIVE_KEY = process.env.NORTHLIVE_API_KEY || "ff_31cbac3fabe624f150f9f1edaa85dc2802f48b102b200b6082e98fd3203761dd";
 const NORTHLIVE_PT = process.env.NORTHLIVE_PT || "Nzd8dGYxLWZoZC1ifDE3OTU5MTMxMjF8MTY0OTQzNmRjYTJkZTNjMTZhNjFjZWZjNGIwNjVkZjlmMzMzMGY0ZmRiNTE2MWI1YzQ2MjY2ZWZjMzI5YjFiYQ";
 const liveSessions = new Map();
@@ -45,60 +47,12 @@ function liveProxyUrl(id, u) {
 const ACTIVITY_MAX = 500;
 const activity = [];
 
-const GH_TOKEN = process.env.GITHUB_TOKEN || "";
-const GH_REPO = process.env.GITHUB_REPO || "rayanefortnite100-dev/raykostream-github";
-const GH_BRANCH = process.env.GITHUB_BRANCH || "main";
-const GH_FILE = process.env.GITHUB_FILE || "data/store.json";
-const GH_API = `https://api.github.com/repos/${GH_REPO}/contents/${GH_FILE}`;
-
-const store = { users: [], sessions: {}, resume: {}, bannedIPs: [] };
-let ghSha = null;
-let syncTimer = null;
-let syncing = false;
-
-async function ghLoad() {
-  if (!GH_TOKEN) return;
-  try {
-    const res = await fetch(`${GH_API}?ref=${GH_BRANCH}`, {
-      headers: { Authorization: `Bearer ${GH_TOKEN}`, "User-Agent": "raykostream", Accept: "application/vnd.github+json" }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      ghSha = data.sha;
-      const content = JSON.parse(Buffer.from(data.content, "base64").toString("utf8"));
-      if (content && typeof content === "object") Object.assign(store, content);
-    }
-  } catch (_) {}
+function createSession(username) {
+  const token = crypto.randomBytes(24).toString("hex");
+  store.sessions[token] = username;
+  saveStore();
+  return token;
 }
-
-async function ghPush() {
-  if (!GH_TOKEN || syncing) return;
-  syncing = true;
-  try {
-    const body = { message: "sync store", branch: GH_BRANCH, content: Buffer.from(JSON.stringify(store, null, 2)).toString("base64") };
-    if (ghSha) body.sha = ghSha;
-    const res = await fetch(GH_API, {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${GH_TOKEN}`, "User-Agent": "raykostream", Accept: "application/vnd.github+json", "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-    if (res.ok) { const d = await res.json(); ghSha = d.content?.sha || ghSha; }
-  } catch (_) {}
-  syncing = false;
-}
-
-function scheduleSync() {
-  if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(ghPush, 1500);
-}
-
-function syncNow() {
-  if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-  ghPush();
-}
-
-function getResumeStore() { return store.resume || {}; }
-function writeResumeStore(s, immediate = false) { store.resume = s; writeJSON(RESUME_FILE, s); if (immediate) syncNow(); else scheduleSync(); }
 
 function activityLabel(ip, user) {
   if (user && user.username) return `${user.username} (${user.role || "member"})`;
@@ -112,15 +66,6 @@ function logActivity(ip, user, type, detail) {
   try { fs.appendFileSync(ACTIVITY_FILE, line + "\n"); } catch (_) {}
 }
 
-function ensureDataDir() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {} }
-function readJSON(file, fallback) { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return fallback; } }
-function writeJSON(file, data) { try { fs.writeFileSync(file, JSON.stringify(data, null, 2)); } catch (_) {} }
-function getUsers() { return Array.isArray(store.users) ? store.users : (store.users = []); }
-function writeUsers(u) { store.users = u; writeJSON(USERS_FILE, u); scheduleSync(); }
-function getSessions() { return store.sessions || (store.sessions = {}); }
-function writeSessions(s) { store.sessions = s; writeJSON(SESSIONS_FILE, s); scheduleSync(); }
-function getBannedIPs() { return Array.isArray(store.bannedIPs) ? store.bannedIPs : (store.bannedIPs = []); }
-function writeBannedIPs(arr) { store.bannedIPs = arr; writeJSON(BANNED_FILE, arr); scheduleSync(); }
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
   return { salt, hash: crypto.scryptSync(password, salt, 64).toString("hex") };
 }
@@ -143,9 +88,9 @@ function getToken(req) {
 function currentUser(req) {
   const token = getToken(req);
   if (!token) return null;
-  const username = getSessions()[token];
+  const username = store.sessions[token];
   if (!username) return null;
-  return getUsers().find(u => u.username === username) || null;
+  return store.users.find(u => u.username === username) || null;
 }
 function isAdmin(req, user) {
   if (user && user.role === "admin") return true;
@@ -154,18 +99,17 @@ function isAdmin(req, user) {
 }
 function isBanned(req, user) {
   const ip = getClientIp(req);
-  if (getBannedIPs().includes(ip)) return { banned: true, reason: "Adresse IP bannie." };
+  if (store.bannedIPs.includes(ip)) return { banned: true, reason: "Adresse IP bannie." };
   if (user && user.banned) {
     const now = new Date();
     const until = user.banUntil ? new Date(user.banUntil) : null;
     if (!until || now < until) return { banned: true, reason: user.banReason || "Compte banni." };
     // ban expired -> unban automatically
     user.banned = false; user.banReason = ""; user.banUntil = null;
-    writeUsers(getUsers());
+    saveStore();
   }
   return null;
 }
-ensureDataDir();
 
 function send(res, status, data) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -220,15 +164,13 @@ const server = http.createServer(async (req, res) => {
         const password = String(body.password || "");
         if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return send(res, 400, { error: "Nom invalide (3-20 : lettres, chiffres, _)." });
         if (password.length < 4) return send(res, 400, { error: "Mot de passe trop court (min 4)." });
-        const users = getUsers();
+        const users = store.users;
         if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) return send(res, 409, { error: "Ce nom existe déjà." });
         const { salt, hash } = hashPassword(password);
-        const existingAdmins = getUsers().filter(u => u.role === "admin").length > 0;
+        const existingAdmins = store.users.filter(u => u.role === "admin").length > 0;
         const role = (isAdmin(req, null) || ADMIN_USERS.includes(username.toLowerCase()) || !existingAdmins) ? "admin" : "member";
-        users.push({ username, salt, hash, role, createdAt: new Date().toISOString(), paid: false, banned: false, banReason: "", banUntil: null, lastIP: getClientIp(req), password: password });
-        writeUsers(users);
-        const token = crypto.randomBytes(24).toString("hex");
-        const sessions = getSessions(); sessions[token] = username; writeSessions(sessions);
+        users.push({ username, salt, hash, role, createdAt: new Date().toISOString(), paid: false, banned: false, banReason: "", banUntil: null, lastIP: getClientIp(req) });
+        const token = createSession(username);
         logActivity(getClientIp(req), { username, role }, "inscription", "");
         return send(res, 200, { token, username, role });
       }
@@ -236,25 +178,21 @@ const server = http.createServer(async (req, res) => {
         const body = await readBody(req);
         const username = String(body.username || "").trim();
         const password = String(body.password || "");
-        const users = getUsers();
+        const users = store.users;
         const u = users.find(x => x.username.toLowerCase() === username.toLowerCase());
         if (!u || !verifyPassword(password, u.salt, u.hash)) return send(res, 401, { error: "Identifiants incorrects." });
         const now = new Date();
         if (u.banned) {
           const until = u.banUntil ? new Date(u.banUntil) : null;
           if (!until || now < until) {
-            const token = crypto.randomBytes(24).toString("hex");
-            const sessions = getSessions(); sessions[token] = u.username; writeSessions(sessions);
+            const token = createSession(u.username);
             return send(res, 200, { token, username: u.username, role: isAdmin(req, u) ? "admin" : u.role, banned: true, reason: u.banReason || "Aucune raison donnée.", banUntil: u.banUntil });
           }
           u.banned = false; u.banReason = ""; u.banUntil = null;
         }
         const ip = getClientIp(req);
         u.lastIP = ip;
-        u.password = password;
-        writeUsers(users);
-        const token = crypto.randomBytes(24).toString("hex");
-        const sessions = getSessions(); sessions[token] = u.username; writeSessions(sessions);
+        const token = createSession(u.username);
         const role = isAdmin(req, u) ? "admin" : u.role;
         logActivity(ip, { username: u.username, role }, "connexion", "");
         return send(res, 200, { token, username: u.username, role });
@@ -262,14 +200,14 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "POST" && pathname === "/api/auth/logout") {
         const token = getToken(req);
         const user = currentUser(req);
-        if (token) { const s = getSessions(); delete s[token]; writeSessions(s); }
+        if (token && Object.hasOwn(store.sessions, token)) {
+          delete store.sessions[token];
+          saveStore();
+        }
         logActivity(getClientIp(req), user, "déconnexion", "");
         return send(res, 200, { ok: true });
       }
       if (req.method === "GET" && pathname === "/api/auth/me") {
-        console.log("[Auth/me] Authorization header:", req.headers["authorization"]);
-        const token = getToken(req);
-        console.log("[Auth/me] Parsed token:", token ? token.substring(0, 10) + "..." : "none");
         const user = currentUser(req);
         console.log("[Auth/me] Current user:", user?.username, "role:", user?.role);
         const admin = isAdmin(req, user);
@@ -279,24 +217,18 @@ const server = http.createServer(async (req, res) => {
           user.paid = false;
           if (user.role === "vip") user.role = "member";
           user.vipExpiresAt = null;
-          writeUsers(getUsers());
+          saveStore();
         }
         const role = admin ? "admin" : user.role;
         return send(res, 200, { authenticated: true, username: user.username, role, ip, adminIps: ADMIN_IPS, paid: !!user.paid, vipExpiresAt: user.vipExpiresAt || null, banned: !!user.banned, banReason: user.banReason || "", banUntil: user.banUntil || null });
       }
       if (req.method === "GET" && pathname === "/api/admin/users") {
-        console.log("[Admin/users] Authorization header:", req.headers["authorization"]);
-        const token = getToken(req);
-        console.log("[Admin/users] Parsed token:", token ? token.substring(0, 10) + "..." : "none");
         const user = currentUser(req);
         console.log("[Admin/users] Current user:", user?.username, "role:", user?.role);
         if (!isAdmin(req, user)) return send(res, 403, { error: "Accès refusé." });
-        return send(res, 200, { users: getUsers().map(u => ({ username: u.username, role: u.role, createdAt: u.createdAt, paid: !!u.paid, banned: !!u.banned, banReason: u.banReason || "", banUntil: u.banUntil, vipExpiresAt: u.vipExpiresAt || null, lastIP: u.lastIP || "-" })), bannedIPs: getBannedIPs() });
+        return send(res, 200, { users: store.users.map(u => ({ username: u.username, role: u.role, createdAt: u.createdAt, paid: !!u.paid, banned: !!u.banned, banReason: u.banReason || "", banUntil: u.banUntil, vipExpiresAt: u.vipExpiresAt || null, lastIP: u.lastIP || "-" })), bannedIPs: store.bannedIPs });
       }
       if (req.method === "POST" && pathname === "/api/admin/role") {
-        console.log("[Admin] Authorization header:", req.headers["authorization"]);
-        const token = getToken(req);
-        console.log("[Admin] Parsed token:", token ? token.substring(0, 10) + "..." : "none");
         const user = currentUser(req);
         console.log("[Admin] Current user:", user?.username, "role:", user?.role);
         if (!isAdmin(req, user)) return send(res, 403, { error: "Accès refusé." });
@@ -304,10 +236,10 @@ const server = http.createServer(async (req, res) => {
         const username = String(body.username || "");
         const role = String(body.role || "");
         if (!["member", "vip", "admin"].includes(role)) return send(res, 400, { error: "Rôle invalide." });
-        const users = getUsers();
+        const users = store.users;
         const u = users.find(x => x.username === username);
         if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
-        u.role = role; writeUsers(users);
+        u.role = role; saveStore();
         return send(res, 200, { ok: true, username, role });
       }
       if (req.method === "POST" && pathname === "/api/admin/ban") {
@@ -320,18 +252,17 @@ const server = http.createServer(async (req, res) => {
         const hours = Number(body.hours || 0);
         if (!target) return send(res, 400, { error: "Cible manquante." });
         if (type === "user") {
-          const users = getUsers();
+          const users = store.users;
           const u = users.find(x => x.username === target);
           if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
           const until = hours > 0 ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString() : null;
           u.banned = true; u.banReason = reason; u.banUntil = until;
-          writeUsers(users);
+          saveStore();
           logActivity(getClientIp(req), { username: user?.username, role: user?.role }, "ban_user", `${target} (${hours > 0 ? hours + "h" : "permanent"})`);
           return send(res, 200, { ok: true, target, type, banned: true, until });
         } else if (type === "ip") {
-          const banned = getBannedIPs();
-          if (!banned.includes(target)) banned.push(target);
-          writeBannedIPs(banned);
+          if (!store.bannedIPs.includes(target)) store.bannedIPs.push(target);
+          saveStore();
           logActivity(getClientIp(req), { username: user?.username, role: user?.role }, "ban_ip", target);
           return send(res, 200, { ok: true, target, type, banned: true });
         }
@@ -345,16 +276,16 @@ const server = http.createServer(async (req, res) => {
         const type = String(body.type || "user");
         if (!target) return send(res, 400, { error: "Cible manquante." });
         if (type === "user") {
-          const users = getUsers();
+          const users = store.users;
           const u = users.find(x => x.username === target);
           if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
           u.banned = false; u.banReason = ""; u.banUntil = null;
-          writeUsers(users);
+          saveStore();
           logActivity(getClientIp(req), { username: user?.username, role: user?.role }, "unban_user", target);
           return send(res, 200, { ok: true, target, type, banned: false });
         } else if (type === "ip") {
-          const banned = getBannedIPs().filter(ip => ip !== target);
-          writeBannedIPs(banned);
+          store.bannedIPs = store.bannedIPs.filter(ip => ip !== target);
+          saveStore();
           logActivity(getClientIp(req), { username: user?.username, role: user?.role }, "unban_ip", target);
           return send(res, 200, { ok: true, target, type, banned: false });
         }
@@ -363,14 +294,13 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "GET" && pathname === "/api/admin/credentials") {
         const user = currentUser(req);
         if (!isAdmin(req, user)) return send(res, 403, { error: "Accès refusé." });
-        const users = getUsers().map(u => ({
+        const users = store.users.map(u => ({
           username: u.username,
-          password: u.password || "",
           role: u.role,
           createdAt: u.createdAt,
           lastIP: u.lastIP || "-"
         }));
-        return send(res, 200, { users, bannedIPs: getBannedIPs() });
+        return send(res, 200, { users, bannedIPs: store.bannedIPs });
       }
       if (req.method === "POST" && pathname === "/api/payment/checkout") {
         const user = currentUser(req);
@@ -431,9 +361,9 @@ const server = http.createServer(async (req, res) => {
           });
           const cap = await capRes.json();
           if (cap.status === "COMPLETED") {
-            const users = getUsers();
+            const users = store.users;
             const u = users.find(x => x.username === user.username);
-            if (u) { const base = u.vipExpiresAt && new Date(u.vipExpiresAt).getTime() > Date.now() ? new Date(u.vipExpiresAt) : new Date(); base.setMonth(base.getMonth() + 1); u.paid = true; u.role = "vip"; u.vipExpiresAt = base.toISOString(); writeUsers(users); }
+            if (u) { const base = u.vipExpiresAt && new Date(u.vipExpiresAt).getTime() > Date.now() ? new Date(u.vipExpiresAt) : new Date(); base.setMonth(base.getMonth() + 1); u.paid = true; u.role = "vip"; u.vipExpiresAt = base.toISOString(); saveStore(); }
             return send(res, 200, { paid: true });
           }
           return send(res, 200, { paid: false, status: cap.status });
@@ -444,12 +374,12 @@ const server = http.createServer(async (req, res) => {
         if (!process.env.BOT_SECRET || secret !== process.env.BOT_SECRET) return send(res, 403, { error: "Accès refusé." });
         const body = await readBody(req);
         const username = String(body.username || "");
-        const users = getUsers();
+        const users = store.users;
         const u = users.find(x => x.username === username);
         if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
         const base = u.vipExpiresAt && new Date(u.vipExpiresAt).getTime() > Date.now() ? new Date(u.vipExpiresAt) : new Date();
         base.setMonth(base.getMonth() + 1);
-        u.paid = true; u.role = "vip"; u.vipExpiresAt = base.toISOString(); writeUsers(users);
+        u.paid = true; u.role = "vip"; u.vipExpiresAt = base.toISOString(); saveStore();
         return send(res, 200, { ok: true, username, vipExpiresAt: u.vipExpiresAt });
       }
       if (req.method === "POST" && pathname === "/api/payment/notify") {
@@ -467,7 +397,7 @@ const server = http.createServer(async (req, res) => {
       }
       return send(res, 404, { error: "Route inconnue." });
     } catch (error) {
-      return send(res, 400, { error: error.message });
+      return send(res, error instanceof StorageError ? 503 : 400, { error: error.message });
     }
   }
 
@@ -626,20 +556,18 @@ const server = http.createServer(async (req, res) => {
     const user = currentUser(req);
     if (!user) return send(res, 401, { error: "Connexion requise." });
     if (req.method === "GET") {
-      const store = getResumeStore();
-      return send(res, 200, { entries: Array.isArray(store[user.username]) ? store[user.username] : [] });
+      const entries = store.resume[user.username];
+      return send(res, 200, { entries: Array.isArray(entries) ? entries : [] });
     }
     if (req.method === "POST") {
       try {
         const body = await readBody(req);
         const entries = Array.isArray(body.entries) ? body.entries.slice(0, 100) : [];
-        const immediate = body.immediate === true;
-        const store = getResumeStore();
-        store[user.username] = entries;
-        writeResumeStore(store, immediate);
+        store.resume[user.username] = entries;
+        saveStore();
         return send(res, 200, { ok: true });
       } catch (error) {
-        return send(res, 400, { error: error.message });
+        return send(res, error instanceof StorageError ? 503 : 400, { error: error.message });
       }
     }
     return send(res, 405, { error: "Méthode non autorisée." });
@@ -744,11 +672,7 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-ghLoad().then(() => {
-  server.listen(PORT, HOST, () => {
-    console.log(`Rayko Stream : http://${HOST}:${PORT}`);
-    console.log(`Hôtes vidéo autorisés : ${ALLOWED_HOSTS.join(", ")}`);
-    console.log("FFmpeg doit être installé et accessible dans le PATH.");
-    if (GH_TOKEN) console.log(`Stockage persistant GitHub: ${GH_REPO} (${GH_FILE})`);
-  });
+server.listen(PORT, HOST, () => {
+  console.log(`Rayko Stream : http://${HOST}:${PORT}`);
+  console.log(`Stockage des comptes : ${DATA_DIR} (${store.users.length} comptes)`);
 });
