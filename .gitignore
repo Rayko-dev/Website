@@ -2,3 +2,5 @@ node_modules/
 .env
 data/*.json
 bot/botconfig.json
+RaykoStreamApp/bin/
+RaykoStreamApp/obj/
