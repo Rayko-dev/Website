@@ -429,6 +429,7 @@ function renderResumeGrid() {
 
     const entries = getResumeEntries();
 
+    grid.closest(".resume-section")?.classList.toggle("is-empty", !entries.length);
     if (!entries.length) {
         grid.innerHTML = "";
         if (empty) empty.style.display = "block";
@@ -761,6 +762,7 @@ async function loadExplorer(filterKey = "trending", page = 1) {
             return;
         }
 
+        if (filterKey === "trending" && page === 1) initializeSpotlight(items);
         renderExplorerGrid(items);
         renderExplorerPagination();
     } catch (err) {
@@ -768,6 +770,79 @@ async function loadExplorer(filterKey = "trending", page = 1) {
         DOM.mediaGrid.innerHTML = `<p class="empty-message">Erreur de chargement.</p>`;
         renderExplorerPagination();
     }
+}
+
+function initializeGlassNavigation() {
+    const nav = document.querySelector(".header-nav");
+    if (!nav) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Luma 1.3.0 feeds local pointer coordinates to its highlight and bevel.
+    nav.addEventListener("pointermove", event => {
+        const link = event.target.closest(".nav-link");
+        if (!link || event.pointerType === "touch" || reducedMotion.matches ||
+            document.body.classList.contains("graphics-potato")) return;
+        const rect = link.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+        link.style.setProperty("--gx", (100 * x).toFixed(1) + "%");
+        link.style.setProperty("--gy", (100 * y).toFixed(1) + "%");
+        link.style.setProperty("--tilt", (120 + (x - .5) * 68 + (y - .5) * 24).toFixed(1) + "deg");
+        link.style.setProperty("--dx", ((x - .5) * 3.2).toFixed(1) + "px");
+        link.style.setProperty("--dy", ((y - .5) * 3.2).toFixed(1) + "px");
+    }, { passive: true });
+
+    const catalog = document.getElementById("catalog");
+    if (!catalog || !document.querySelector(".hero")) return;
+    const homeLink = document.getElementById("homeNav");
+    const catalogLink = document.getElementById("catalogNav");
+    const observer = new IntersectionObserver(([entry]) => {
+        const inCatalog = entry.isIntersecting || entry.boundingClientRect.bottom < 0;
+        for (const [link, active] of [[homeLink, !inCatalog], [catalogLink, inCatalog]]) {
+            link.classList.toggle("active", active);
+            if (active) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+        }
+    }, { rootMargin: "0px 0px -65% 0px" });
+    observer.observe(catalog);
+}
+
+function initializeSpotlight(items) {
+    const section = document.getElementById("spotlight");
+    if (!section || !section.hidden) return;
+    const films = items.filter(item => item.backdrop_path && (item.title || item.name)).slice(0, 5);
+    if (!films.length) return;
+
+    const image = document.getElementById("spotlightImage");
+    const title = document.getElementById("spotlightTitle");
+    const meta = document.getElementById("spotlightMeta");
+    const button = document.getElementById("spotlightFilm");
+    const steps = section.querySelector(".spotlight-steps");
+    const markers = films.map(() => steps.appendChild(document.createElement("span")));
+    let index = 0;
+    function displayFilm(next) {
+        index = (next + films.length) % films.length;
+        const film = films[index];
+        title.textContent = film.title || film.name;
+        const kind = film.media_type === "tv" ? "Série" : "Film";
+        const year = (film.release_date || film.first_air_date || "").slice(0, 4);
+        meta.textContent = [kind, year].filter(Boolean).join(" · ");
+        button.setAttribute("aria-label", "Rechercher « " + title.textContent + " »");
+        image.hidden = false;
+        image.src = "https://image.tmdb.org/t/p/w780" + film.backdrop_path;
+        markers.forEach((marker, position) => marker.classList.toggle("current", index === position));
+    }
+    image.addEventListener("error", () => { image.hidden = true; });
+    document.getElementById("spotlightPrev").addEventListener("click", () => displayFilm(index - 1));
+    document.getElementById("spotlightNext").addEventListener("click", () => displayFilm(index + 1));
+    section.querySelector(".spotlight-paging").hidden = films.length < 2;
+    button.addEventListener("click", () => {
+        DOM.searchInput.value = title.textContent;
+        searchMedia(title.textContent);
+        document.getElementById("catalog").scrollIntoView({ block: "start" });
+    });
+    displayFilm(0);
+    section.hidden = false;
 }
 
 async function loadTop10() {
@@ -2365,7 +2440,7 @@ function showAuthModal() {
     modal.innerHTML = `
         <div class="modal auth-modal">
             <div class="auth-ambient auth-ambient-one"></div><div class="auth-ambient auth-ambient-two"></div>
-            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
+            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png?v=luma" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
             <div class="auth-mode-label" id="authModeLabel">CONNEXION</div>
             <div class="auth-panels">
                 <div class="auth-panel active" id="panel-login">
@@ -3137,32 +3212,10 @@ async function initializeRaykoStream() {
         });
     }
 
-    // 5. Navigation (Menu)
-    document.getElementById("homeNav")?.addEventListener("click", ev => {
-        const homeSection = document.getElementById("home") || document.querySelector(".hero");
-        if (homeSection) {
-            ev.preventDefault();
-            window.location.reload();
-        }
-    });
-    document.getElementById("catalogNav")?.addEventListener("click", ev => {
-        const catalogSection = document.getElementById("catalog");
-        if (catalogSection) {
-            ev.preventDefault();
-            catalogSection.scrollIntoView({ behavior: "smooth" });
-        }
-    });
-    document.getElementById("liveNav")?.addEventListener("click", ev => {
-        const liveSection = document.getElementById("live");
-        if (liveSection) {
-            ev.preventDefault();
-            liveSection.scrollIntoView({ behavior: "smooth" });
-        }
-    });
+    initializeGlassNavigation();
 
     DOM.closePlayerButton?.addEventListener("click", closePlayer);
     document.getElementById("backToCatalog")?.addEventListener("click", showCatalog);
-    document.getElementById("homeButton")?.addEventListener("click", ev => { ev.preventDefault(); showCatalog(); });
 
     // 6. Masquer les sections
     if (DOM.detailSection?.hasAttribute("hidden")) hideElement(DOM.detailSection);

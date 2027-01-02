@@ -7,7 +7,8 @@
     <meta name="description" content="Retrouve tous tes films, séries et animes préférés sur RaykoStream. Découvre un large catalogue de contenus et trouve facilement quoi regarder.">
     <title>Rayko Stream</title>
 
-    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="icon" type="image/x-icon" href="/logo2.ico?v=luma">
+    <link rel="apple-touch-icon" href="/logo2.png?v=luma">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <!-- HLS.js pour lire les flux TV en direct -->
@@ -24,7 +25,7 @@
     <header class="header">
         <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
             <div class="brand-icon">
-                <img src="/logo.png" alt="Logo Rayko Stream" width="42" height="42" decoding="async" fetchpriority="low" />
+                <img src="/logo.png?v=luma" alt="Logo Rayko Stream" width="42" height="42" decoding="async" fetchpriority="low" />
             </div>
             <div class="brand-text">
                 <span class="brand-name">Rayko <span>Stream</span></span>
@@ -32,7 +33,7 @@
         </a>
 
         <nav class="header-nav" aria-label="Navigation principale">
-            <a href="/" class="nav-link active" id="homeNav"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#home"></use></svg> Accueil</a>
+            <a href="/" class="nav-link active" aria-current="page" id="homeNav"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#home"></use></svg> Accueil</a>
             <a href="#catalog" class="nav-link" id="catalogNav"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#catalog"></use></svg> Catalogue</a>
             <a href="/direct" class="nav-link" id="liveNav"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#live"></use></svg> En direct</a>
         </nav>
@@ -60,8 +61,7 @@
                 </div>
                 <h1>Ton univers.<br><span>Sans limites.</span></h1>
                 <p class="hero-description">
-                    Retrouve tous tes films, séries et animes préférés sur RaykoStream.
-                    Découvre un large catalogue de contenus et trouve facilement quoi regarder.
+                    Films, séries et animes. Retrouve tes favoris et découvre quoi regarder ce soir.
                 </p>
                 <div class="hero-actions">
                     <a href="#catalog" class="hero-button">
@@ -69,7 +69,21 @@
                     </a>
                 </div>
             </div>
-            <div class="hero-bottom-line"></div>
+            <section id="spotlight" class="spotlight" aria-label="À la une cette semaine" hidden>
+                <button class="spotlight-film" type="button" id="spotlightFilm">
+                    <img id="spotlightImage" alt="" decoding="async">
+                    <span class="spotlight-kicker">À la une cette semaine</span>
+                    <span class="spotlight-caption" aria-live="polite">
+                        <span id="spotlightMeta"></span><strong id="spotlightTitle"></strong>
+                    </span>
+                    <span class="spotlight-open" aria-hidden="true">↗</span>
+                </button>
+                <div class="spotlight-paging">
+                    <div class="spotlight-steps" aria-hidden="true"></div>
+                    <button id="spotlightPrev" type="button" aria-label="Titre précédent">‹</button>
+                    <button id="spotlightNext" type="button" aria-label="Titre suivant">›</button>
+                </div>
+            </section>
         </section>
 
         <section class="search-section">
@@ -218,7 +232,7 @@
 
     <footer class="footer">
         <div class="footer-brand">
-            <div class="footer-dragon">🐉</div>
+            <img class="footer-symbol" src="/logo.png?v=luma" width="30" height="30" alt="">
             <span>RAYKO<span>STREAM</span></span>
         </div>
         <p>Une expérience de streaming pensée pour toi.</p>
