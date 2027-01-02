@@ -7,13 +7,13 @@
     <meta name="description" content="Rayko Stream — Films, séries et animes.">
     <title>Rayko Stream — Accueil</title>
 
-    <link rel="icon" type="image/x-icon" href="/logo2.ico?v=rayko-r">
-    <link rel="apple-touch-icon" href="/logo2.png?v=rayko-r">
+    <link rel="icon" type="image/x-icon" href="/logo2.ico?v=rayko-r2">
+    <link rel="apple-touch-icon" href="/logo2.png?v=rayko-r2">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=aura2">
     <link rel="stylesheet" href="/player.css">
-    <link rel="stylesheet" href="/aura.css">
+    <link rel="stylesheet" href="/aura.css?v=aura2">
 </head>
 <body data-page="home">
     <div class="background-effects" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
     <header class="header">
         <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
             <div class="brand-icon">
-                <img src="/logo.png?v=rayko-r" alt="Logo Rayko Stream" width="42" height="42" decoding="async" fetchpriority="low" />
+                <img src="/logo.png?v=rayko-r2" alt="Logo Rayko Stream" width="36" height="36" decoding="async" fetchpriority="low" />
             </div>
             <div class="brand-text">
                 <span class="brand-name">Rayko <span>Stream</span></span>
@@ -83,6 +83,28 @@
             </div>
         </section>
 
+        <section class="top10-section" id="top10Section" aria-labelledby="top10Title">
+            <div class="catalog-heading">
+                <h2 id="top10Title">Top 10 <span class="heading-accent">du moment</span></h2>
+                <div class="catalog-tools">
+                    <div class="view-switch" role="group" aria-label="Affichage du Top 10">
+                        <button type="button" data-view="grid" aria-label="Grille avec affiches" title="Grille avec affiches">
+                            <svg class="interface-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+                        </button>
+                        <button type="button" data-view="list" aria-label="Liste sans affiches" title="Liste sans affiches">
+                            <svg class="interface-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg>
+                        </button>
+                    </div>
+                    <div class="top10-arrows">
+                        <button type="button" class="top10-arrow" id="top10Prev" aria-label="Titres précédents" aria-controls="top10Grid" disabled>‹</button>
+                        <button type="button" class="top10-arrow" id="top10Next" aria-label="Titres suivants" aria-controls="top10Grid" disabled>›</button>
+                    </div>
+                </div>
+            </div>
+            <p id="top10Status" role="status"></p>
+            <div id="top10Grid" class="top10-grid"></div>
+        </section>
+
         <div style="text-align:center; margin: 60px 0;">
             <a href="/catalog" class="hero-button">
                 <span class="play-icon">▶</span> Explorer le catalogue
@@ -125,7 +147,7 @@
 
     <footer class="footer">
         <div class="footer-brand">
-            <img class="footer-symbol" src="/logo.png?v=rayko-r" width="30" height="30" alt="">
+            <img class="footer-symbol" src="/logo.png?v=rayko-r2" width="30" height="30" alt="">
             <span>RAYKO<span>STREAM</span></span>
         </div>
         <p>Une expérience de streaming pensée pour toi.</p>
@@ -136,7 +158,7 @@
     </footer>
 
     <script src="/player.js" defer></script>
-    <script src="/script.js" defer></script>
+    <script src="/script.js?v=aura2" defer></script>
 
     <style>
         .hidden, [hidden] { display: none !important; }

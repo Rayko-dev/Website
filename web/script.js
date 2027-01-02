@@ -8,9 +8,22 @@
 /* Sons d'interface RaykoStream : effets synthétiques légers, sans fichiers externes. */
 const RAYKO_SOUND_KEY = "rayko-stream:sound-settings";
 const RAYKO_SOUND_DEFAULTS = { enabled: true, volume: 35, hover: "soft", click: "pop", launch: "cinema" };
+// Conserver les identifiants des profils pour respecter les réglages déjà enregistrés.
+// Chaque impulsion a une attaque brève et une courbe de fréquence indépendante.
 const RAYKO_SOUND_PRESETS = {
-    hover: { silent: [], soft: [{f:660,d:.05,v:.025,type:"sine"}], bubble: [{f:880,d:.075,v:.03,type:"sine"},{f:1174.66,d:.06,v:.016,type:"sine",at:.035}], tick: [{f:1100,d:.025,v:.025,type:"square"}] },
-    click: { silent: [], pop: [{f:520,d:.055,v:.04,type:"sine"},{f:780,d:.045,v:.02,type:"sine",at:.035}], tap: [{f:330,d:.045,v:.04,type:"triangle"}], digital: [{f:900,d:.035,v:.03,type:"square"},{f:600,d:.04,v:.018,type:"square",at:.025}] },
+    hover: {
+        silent: [],
+        soft: [{ f: 545, to: 810, d: .085, v: .031 }, { f: 1550, to: 1510, d: .062, v: .009 }],
+        bubble: [{ f: 345, to: 960, d: .104, v: .039 }, { f: 1280, to: 1470, at: .018, d: .078, v: .008 }],
+        tick: [{ f: 1420, to: 940, d: .038, v: .025 }, { f: 440, to: 350, d: .043, v: .025, type: "triangle" }]
+    },
+    click: {
+        silent: [],
+        pop: [{ f: 470, to: 162, d: .095, v: .072 }, { f: 1020, to: 1280, at: .009, d: .135, v: .029 }, { f: 2150, to: 2050, d: .067, v: .011 }],
+        tap: [{ f: 310, to: 105, d: .09, v: .085, type: "triangle" }, { f: 1350, to: 580, d: .035, v: .023 }],
+        digital: [{ f: 755, to: 1150, d: .07, v: .04 }, { f: 1550, to: 1490, at: .025, d: .123, v: .022 }, { f: 290, to: 220, d: .077, v: .05 }]
+    },
+
     launch: { silent: [], cinema: [{f:392,d:.12,v:.04,type:"sine"},{f:523.25,d:.16,v:.035,type:"sine",at:.08},{f:783.99,d:.22,v:.03,type:"triangle",at:.16}], anime: [{f:440,d:.08,v:.035,type:"triangle"},{f:660,d:.1,v:.035,type:"triangle",at:.07},{f:880,d:.16,v:.03,type:"sine",at:.14}], soft: [{f:523.25,d:.16,v:.035,type:"sine"},{f:659.25,d:.2,v:.025,type:"sine",at:.1}] }
 };
 let raykoAudioContext = null;
@@ -22,46 +35,53 @@ function getRaykoSoundSettings() {
 function saveRaykoSoundSettings(settings) {
     try { localStorage.setItem(RAYKO_SOUND_KEY, JSON.stringify(settings)); } catch {}
 }
-function playRaykoSound(kind = "click", presetOverride = null) {
-    const settings = getRaykoSoundSettings();
-    if (!settings.enabled || !settings.volume) return;
+function playRaykoSound(kind = "click", presetOverride = null, settings = getRaykoSoundSettings()) {
+    const preset = presetOverride || settings[kind] || "silent";
+    const tones = RAYKO_SOUND_PRESETS[kind]?.[preset];
+    if (!settings.enabled || !settings.volume || !tones?.length) return;
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         raykoAudioContext ||= new AudioCtx();
         const ctx = raykoAudioContext;
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
-        const preset = presetOverride || settings[kind] || "silent";
-        const tones = RAYKO_SOUND_PRESETS[kind]?.[preset] || [];
         const now = ctx.currentTime, master = Math.max(0, Math.min(1, Number(settings.volume) / 100));
         tones.forEach(tone => {
             const osc = ctx.createOscillator(), gain = ctx.createGain(), start = now + (tone.at || 0);
             osc.type = tone.type;
             osc.frequency.setValueAtTime(tone.f, start);
+            if (tone.to) osc.frequency.exponentialRampToValueAtTime(tone.to, start + tone.d * .75);
             gain.gain.setValueAtTime(.0001, start);
-            gain.gain.exponentialRampToValueAtTime(Math.max(.0001, tone.v * master), start + .012);
+            gain.gain.exponentialRampToValueAtTime(Math.max(.0001, tone.v * master), start + (tone.to ? .004 : .012));
             gain.gain.exponentialRampToValueAtTime(.0001, start + tone.d);
             osc.connect(gain); gain.connect(ctx.destination);
             osc.start(start); osc.stop(start + tone.d + .02);
         });
     } catch {}
 }
-document.addEventListener("pointerover", e => {
-    const card = e.target.closest?.(".anime-card, .movie-card, .episode-card, .media-card");
-    if (!card || card.contains(e.relatedTarget)) return;
-    const now = Date.now();
-    if (now - raykoLastHoverSound < 100) return;
+const SOUND_TARGET = "button, a[href], [role='button'], .live-card, .ry-opt, select, input[type='checkbox']";
+const motionReduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.body.classList.contains("graphics-potato");
+
+document.addEventListener("pointerover", event => {
+    // Ne pas empiler de sons suspendus avant le premier geste autorisant l'audio.
+    if (event.pointerType === "touch" || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+    const target = event.target.closest?.(SOUND_TARGET);
+    if (!target || target.matches(":disabled, [aria-disabled='true']") || target.contains(event.relatedTarget)) return;
+    const now = performance.now();
+    if (now - raykoLastHoverSound < 115) return;
     raykoLastHoverSound = now;
     playRaykoSound("hover");
-});
-document.addEventListener("click", e => {
-    if (e.target.closest?.("button, a, [role='button']")) playRaykoSound("click");
+}, { passive: true });
+
+document.addEventListener("click", event => {
+    const target = event.target.closest?.(SOUND_TARGET);
+    if (!target || target.matches(":disabled, [aria-disabled='true'], [data-preview]")) return;
+    playRaykoSound("click");
+    if (motionReduced() || !target.matches(".filter-btn, .view-switch button, .top10-arrow, .nav-link")) return;
+    target.animate?.([{ transform: "scale(1)" }, { transform: "scale(.965)" }, { transform: "scale(1)" }],
+        { duration: 230, easing: "ease-out" });
 }, true);
-document.addEventListener("click",e=>{
- const item=e.target.closest?.("#homeNav,#catalogNav,#liveNav,.live-channel-card,.channel-card,.live-card,.filter-btn,.episode-card,.season-btn,.anime-card,.movie-card,.media-card");
- if(!item||document.body.classList.contains("graphics-potato"))return;
- item.animate?.([{transform:"scale(1)",filter:"brightness(1)"},{transform:"scale(.965)",filter:"brightness(1.22)"},{transform:"scale(1)",filter:"brightness(1)"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
-},true);
 
 
  // F11 plein ecran (navigateur; l'app RaykoStream gere deja F11 nativement)
@@ -89,6 +109,7 @@ const CONFIG = {
         EPISODE: (id, s, e) => `/stream/${id}/episode?season=${s}&episode=${e}`,
         MOVIE: id => `/stream/${id}/`,
         LIVE: () => `/tv/`,
+        TOP10: "/catalog/top-10-for-home",
         CATALOG_MOVIES: (page = 1) => `/catalog/movies?page=${page}&sortBy=newest&types=movie&categoriesIds=*&franchisesIds=*&displayMode=large&perPage=20`
     }
 };
@@ -140,6 +161,7 @@ const STATE = {
     explorerPage: 1,
     explorerTotalPages: 1,
     explorerFilter: null,
+    detailOrigin: null,
     liveServers: [],
     currentLiveChannel: null,
     currentQuality: "auto"
@@ -572,66 +594,74 @@ async function enterRaykoFullscreen() {
     try { await request.call(player); return true; } catch (_) { return false; }
 }
 
-async function playCinematicTransition(label, poster = "") {
-    const previous = document.querySelector(".resume-cinema-transition");
-    if (previous) previous.remove();
+// Un seul écran de transition pour les films, les épisodes et la reprise.
+function startCinema(title, subtitle, resuming = false) {
+    document.querySelector(".resume-cinema-transition")?.remove();
     const layer = document.createElement("div");
-    layer.className = "resume-cinema-transition resume-cinema-quick";
+    layer.className = "resume-cinema-transition";
+    layer.setAttribute("role", "status");
+    const reduced = motionReduced();
+    const simple = reduced || document.body.classList.contains("graphics-low");
+    const strands = simple ? 0 : document.body.classList.contains("graphics-ultra") ? 16 : 9;
+    const waves = Array.from({ length: strands }, (_, i) => {
+        const y = i * 95 / strands;
+        return `<path d="M-20 ${188 + y} C290 ${160 + y * 3.2} 356 ${510 - y} 695 303 S1120 ${127 + y * 2} 1460 ${405 - y * 1.6}"/>`;
+    }).join("");
     layer.innerHTML = `
-        <div class="resume-cinema-orbit orbit-one"></div><div class="resume-cinema-orbit orbit-two"></div>
-        <div class="resume-cinema-content">
-            <div class="resume-cinema-poster">${poster ? `<img src="${escapeHTML(poster)}" alt="">` : "<span>▶</span>"}</div>
-            <div class="resume-cinema-kicker"><span></span> RAYKO STREAM</div>
-            <h2>${escapeHTML(label)}</h2><p>Préparation de la lecture…</p>
-            <div class="resume-cinema-loader"><i></i></div>
+        <div class="cinema-light" aria-hidden="true">
+            <svg class="cinema-waves" viewBox="0 0 1440 600" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="waveInk">
+                        <stop stop-color="#2692ff"/><stop offset=".25" stop-color="#68eaff"/>
+                        <stop offset=".5" stop-color="#f0ffff"/><stop offset=".75" stop-color="#6fffdc"/>
+                        <stop offset="1" stop-color="#02c29f"/>
+                    </linearGradient>
+                    <path id="wavePath" d="M-20 174C245 126 411 493 695 303S1135 68 1460 414"/>
+                </defs>
+                <g fill="none" stroke="url(#waveInk)">
+                    <g opacity=".23">${waves}</g>
+                    <use href="#wavePath" stroke-width="2"/>
+                    <use class="wave-flare" href="#wavePath" stroke-width="5"/>
+                </g>
+            </svg>
+        </div>
+        <div class="cinema-content">
+            <div class="cinema-lens" aria-hidden="true">
+                <svg viewBox="0 0 56 56"><path fill="currentColor" d="M17 11.6Q17 7 21 9l27 16q5 3 0 6L21 47q-4 2-4-3Z"/></svg>
+            </div>
+            <div class="cinema-kicker">${resuming ? "Reprise de lecture" : "Rayko Stream"}</div>
+            <h2>${escapeHTML(title)}</h2>
+            <p>${escapeHTML(subtitle)}</p>
+            <div class="cinema-loader" aria-hidden="true"></div>
         </div>`;
+    // Le premier plan du navigateur reste visible même pendant le passage en plein écran.
+    if (layer.showPopover) layer.popover = "manual";
     document.body.appendChild(layer);
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (reduced || !layer.animate) layer.style.opacity = "1";
-    else {
-        layer.animate([{opacity:0},{opacity:1}],{duration:180,fill:"forwards"});
-        layer.querySelector(".resume-cinema-content")?.animate(
-            [{opacity:0,transform:"translateY(24px) scale(.96)"},{opacity:1,transform:"translateY(0) scale(1)"}],
-            {duration:420,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"});
-    }
-    await new Promise(resolve => setTimeout(resolve, reduced ? 20 : 430));
-    layer.classList.add("is-leaving");
-    setTimeout(() => layer.remove(), 500);
+    layer.showPopover?.();
+    playRaykoSound("launch");
+    return {
+        ready: new Promise(resolve => setTimeout(resolve, reduced ? 0 : resuming ? 640 : 460)),
+        close() {
+            if (reduced || !layer.isConnected) return layer.remove();
+            layer.classList.add("is-leaving");
+            setTimeout(() => layer.remove(), 340);
+        }
+    };
+}
+
+async function playCinematicTransition(label) {
+    const transition = startCinema(label, "Préparation de la lecture…");
+    await transition.ready;
+    transition.close();
 }
 
 async function resumeFromEntry(key) {
     const entry = getResumeEntries().find(e => e.key === key);
     if (!entry) return;
-    // Demander le plein écran pendant le clic utilisateur, avant toute opération asynchrone.
     enterRaykoFullscreen();
-
-    const card = document.querySelector(`.resume-card[data-key="${CSS.escape(key)}"]`);
-    const poster = entry.poster || card?.querySelector("img")?.src || "";
-    const transition = document.createElement("div");
-    transition.className = "resume-cinema-transition";
-    transition.innerHTML = `
-        <div class="resume-cinema-orbit orbit-one"></div>
-        <div class="resume-cinema-orbit orbit-two"></div>
-        <div class="resume-cinema-content">
-            <div class="resume-cinema-poster">${poster ? `<img src="${escapeHTML(poster)}" alt="">` : "<span>▶</span>"}</div>
-            <div class="resume-cinema-kicker"><span></span> REPRISE DE LECTURE</div>
-            <h2>${escapeHTML(entry.title || "Lecture")}</h2>
-            <p>${entry.episode ? `Saison ${entry.season} · Épisode ${entry.episode}` : "Film"} · ${formatTime(entry.currentTime || 0)}</p>
-            <div class="resume-cinema-loader"><i></i></div>
-        </div>`;
-    document.body.appendChild(transition);
-    playRaykoSound("launch");
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (!reducedMotion && transition.animate) {
-        transition.animate([{opacity:0},{opacity:1}],{duration:260,easing:"ease-out",fill:"forwards"});
-        transition.querySelector(".resume-cinema-content")?.animate(
-            [{opacity:0,transform:"translateY(35px) scale(.92)"},{opacity:1,transform:"translateY(0) scale(1)"}],
-            {duration:620,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"}
-        );
-    } else {
-        transition.style.opacity = "1";
-    }
-    await new Promise(resolve => setTimeout(resolve, reducedMotion ? 80 : 720));
+    const episode = entry.episode ? `Saison ${entry.season} · Épisode ${entry.episode}` : "Film";
+    const transition = startCinema(entry.title || "Lecture", episode + " · " + formatTime(entry.currentTime || 0), true);
+    await transition.ready;
 
     try {
         pushUrl(buildResumeUrl(entry.title, entry.season, entry.episode));
@@ -659,15 +689,14 @@ async function resumeFromEntry(key) {
 
         if (entry.episode) {
             await loadSeason(entry.season);
-            await playEpisode(entry.season, entry.episode, { fromRoute: true });
+            await playEpisode(entry.season, entry.episode, { fromRoute: true, resuming: true });
             setTimeout(() => trySeek(), 500);
         } else {
-            await playMovie(STATE.currentSheet, { fromRoute: true });
+            await playMovie(STATE.currentSheet, { fromRoute: true, resuming: true });
             setTimeout(() => trySeek(), 500);
         }
     } finally {
-        transition.classList.add("is-leaving");
-        setTimeout(() => transition.remove(), 520);
+        transition.close();
     }
 }
 
@@ -754,6 +783,11 @@ function renderExplorerPagination(loading = false) {
     const { explorerPage: page, explorerTotalPages: total } = STATE;
     pagination.hidden = !STATE.explorerFilter || total <= 1;
     document.getElementById("explorerPageInfo").textContent = `Page ${page} / ${total}`;
+    const jump = document.getElementById("openPageJump");
+    jump.disabled = loading;
+    jump.hidden = false;
+    jump.setAttribute("aria-label", `Page ${page} sur ${total}, aller à une autre page`);
+    document.getElementById("pageJump").hidden = true;
     document.getElementById("explorerPrevPage").disabled = loading || page <= 1;
     document.getElementById("explorerNextPage").disabled = loading || page >= total;
 }
@@ -825,6 +859,31 @@ function loadExplorerFromURL() {
 
 function initializeExplorer() {
     if (!DOM.mediaGrid) return;
+    const jump = document.getElementById("openPageJump");
+    const form = document.getElementById("pageJump");
+    const input = document.getElementById("pageTarget");
+    function cancelJump() {
+        form.hidden = true;
+        jump.hidden = false;
+        jump.focus();
+    }
+    jump.addEventListener("click", () => {
+        jump.hidden = true;
+        form.hidden = false;
+        input.max = STATE.explorerTotalPages;
+        input.value = STATE.explorerPage;
+        input.focus();
+        input.select();
+    });
+    document.getElementById("cancelPageJump").addEventListener("click", cancelJump);
+    form.addEventListener("keydown", event => {
+        if (event.key === "Escape") cancelJump();
+    });
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (input.valueAsNumber === STATE.explorerPage) return cancelJump();
+        loadExplorer(STATE.explorerFilter, input.valueAsNumber, true);
+    });
     document.querySelectorAll("#catalog [data-filter]").forEach(button => {
         button.addEventListener("click", () => loadExplorer(button.dataset.filter, 1, true));
     });
@@ -879,12 +938,63 @@ function initializeGlassNavigation() {
     observer.observe(catalog);
 }
 
+// Le classement et le catalogue peuvent être parcourus sans télécharger leurs affiches.
+function initializeViewSwitch(section) {
+    if (!section?.querySelector(".view-switch")) return;
+    const key = "rayko-stream:view:" + section.id;
+    const controls = section.querySelector(".view-switch");
+    function setView(view) {
+        section.dataset.view = view;
+        for (const button of controls.querySelectorAll("button")) {
+            button.setAttribute("aria-pressed", String(button.dataset.view === view));
+        }
+        if (view === "grid") {
+            section.querySelectorAll("[data-poster]").forEach(loadCardPoster);
+        }
+    }
+    let initialView;
+    try { initialView = localStorage.getItem(key); } catch {}
+    setView(initialView === "list" ? "list" : "grid");
+    controls.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button || section.dataset.view === button.dataset.view) return;
+        setView(button.dataset.view);
+        try { localStorage.setItem(key, section.dataset.view); } catch {}
+    });
+}
+
+function loadCardPoster(slot) {
+    if (!slot.dataset.poster || slot.querySelector("img")) return;
+    const image = new Image();
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.addEventListener("error", () => image.remove(), { once: true });
+    image.src = slot.dataset.poster;
+    slot.prepend(image);
+}
+
+function renderCardPoster(slot, media, container) {
+    const url = getMediaPoster(media);
+    if (!url) return;
+    slot.dataset.poster = url;
+    if (container.closest("[data-view]")?.dataset.view !== "list") loadCardPoster(slot);
+}
+
+function mediaKind(item) {
+    if (item.isAnime) return "Anime";
+    return (item.media_type || (item.first_air_date ? "tv" : getMediaType(item))) === "tv" ? "Série" : "Film";
+}
+
+function openRankedMedia(item, source) {
+    const origin = location.pathname + location.search + "#" + source.id;
+    openMedia(item, { returnTo: origin, source });
+}
+
 function initializeSpotlight(items) {
     const section = document.getElementById("spotlight");
     if (!section || !section.hidden) return;
-    const films = items.filter(item => item.backdrop_path && (item.title || item.name)).slice(0, 5);
-    if (!films.length) return;
-
+    const films = items.slice(0, 5);
     const image = document.getElementById("spotlightImage");
     const title = document.getElementById("spotlightTitle");
     const meta = document.getElementById("spotlightMeta");
@@ -895,66 +1005,89 @@ function initializeSpotlight(items) {
     function displayFilm(next) {
         index = (next + films.length) % films.length;
         const film = films[index];
-        title.textContent = film.title || film.name;
-        const kind = film.media_type === "tv" ? "Série" : "Film";
-        const year = (film.release_date || film.first_air_date || "").slice(0, 4);
-        meta.textContent = [kind, year].filter(Boolean).join(" · ");
-        button.setAttribute("aria-label", "Rechercher « " + title.textContent + " »");
-        image.hidden = false;
-        image.src = "https://image.tmdb.org/t/p/w780" + film.backdrop_path;
+        title.textContent = getMediaTitle(film);
+        meta.textContent = ["N° " + (index + 1), mediaKind(film), getMediaYear(film)].filter(Boolean).join(" · ");
+        button.setAttribute("aria-label", "Ouvrir la fiche de « " + title.textContent + " »");
+        const src = normalizeImageUrl(film.small_poster_path) || getMediaBackdrop(film);
+        image.hidden = !src;
+        if (src) image.src = src;
         markers.forEach((marker, position) => marker.classList.toggle("current", index === position));
     }
     image.addEventListener("error", () => { image.hidden = true; });
     document.getElementById("spotlightPrev").addEventListener("click", () => displayFilm(index - 1));
     document.getElementById("spotlightNext").addEventListener("click", () => displayFilm(index + 1));
     section.querySelector(".spotlight-paging").hidden = films.length < 2;
-    button.addEventListener("click", () => {
-        DOM.searchInput.value = title.textContent;
-        searchMedia(title.textContent);
-        document.getElementById("catalog").scrollIntoView({ block: "start" });
-    });
+    button.addEventListener("click", () => openRankedMedia(films[index], section));
     displayFilm(0);
     section.hidden = false;
+}
+
+function initializeTop10Controls(grid) {
+    const prev = document.getElementById("top10Prev");
+    const next = document.getElementById("top10Next");
+    const updateArrows = () => {
+        prev.disabled = grid.scrollLeft <= 2;
+        next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 2;
+    };
+    function step(direction) {
+        const cards = grid.children;
+        if (cards.length < 2) return;
+        const stride = cards[1].offsetLeft - cards[0].offsetLeft;
+        const amount = Math.max(1, Math.floor(grid.clientWidth / stride)) * stride;
+        grid.scrollBy({ left: direction * amount, behavior: motionReduced() ? "instant" : "smooth" });
+    }
+    prev.addEventListener("click", () => step(-1));
+    next.addEventListener("click", () => step(1));
+    grid.addEventListener("scroll", updateArrows, { passive: true });
+    new ResizeObserver(updateArrows).observe(grid);
+    updateArrows();
 }
 
 async function loadTop10() {
     const grid = document.getElementById("top10Grid");
     if (!grid) return;
+    const status = document.getElementById("top10Status");
+    grid.setAttribute("aria-busy", "true");
+    status.textContent = "Chargement du classement…";
+    let items;
     try {
-        const { items } = await fetchExplorerPage("trending", 1);
-        if (!items.length) { grid.closest("#top10Section")?.remove(); return; }
-        initializeSpotlight(items);
-        items.slice(0, 10).forEach((item, i) => {
-            const title = getMediaTitle(item);
-            const poster = getMediaPoster(item);
-            const card = document.createElement("article");
-            card.className = "top10-card";
-            card.tabIndex = 0;
-            card.innerHTML = `
-                <span class="top10-rank">${i + 1}</span>
-                <div class="top10-poster">${poster ? `<img src="${escapeHTML(poster)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async">` : `<div class="poster-placeholder">R</div>`}</div>
-                <div class="top10-info"><h3>${escapeHTML(title)}</h3></div>`;
-            card.addEventListener("click", () => {
-                searchByTitle(item);
-                document.getElementById("catalog").scrollIntoView({ block: "start" });
-            });
-            grid.appendChild(card);
-        });
-        const prev = document.getElementById("top10Prev");
-        const next = document.getElementById("top10Next");
-        const amount = () => Math.max(160, grid.querySelector(".top10-card")?.offsetWidth || 160) * 2;
-        const updateArrows = () => {
-            if (prev) prev.disabled = grid.scrollLeft <= 4;
-            if (next) next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
-        };
-        prev?.addEventListener("click", () => grid.scrollBy({ left: -amount(), behavior: "smooth" }));
-        next?.addEventListener("click", () => grid.scrollBy({ left: amount(), behavior: "smooth" }));
-        grid.addEventListener("scroll", updateArrows);
-        updateArrows();
-    } catch (_) {
-        grid.closest("#top10Section")?.remove();
+        const response = await apiRequest(CONFIG.ENDPOINTS.TOP10);
+        items = response?.data?.items;
+        if (!Array.isArray(items) || !items.length || items.some(item => !getMediaId(item))) {
+            throw new Error("Classement indisponible");
+        }
+    } catch {
+        status.textContent = "Classement indisponible. ";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "Réessayer";
+        retry.addEventListener("click", loadTop10, { once: true });
+        status.appendChild(retry);
+        return;
+    } finally {
+        grid.removeAttribute("aria-busy");
     }
+    status.textContent = "";
+    initializeSpotlight(items);
+    const section = grid.closest("section");
+    const cards = items.slice(0, 10).map((item, i) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "top10-card";
+        card.dataset.mediaId = String(getMediaId(item));
+        const meta = [mediaKind(item), getMediaYear(item)].filter(Boolean).join(" · ");
+        card.innerHTML = `
+            <span class="top10-poster" aria-hidden="true"></span>
+            <span class="top10-rank">${i + 1}</span>
+            <span class="top10-info"><strong>${escapeHTML(getMediaTitle(item))}</strong><small>${escapeHTML(meta)}</small></span>`;
+        renderCardPoster(card.querySelector(".top10-poster"), item, grid);
+        card.addEventListener("click", () => openRankedMedia(item, section));
+        return card;
+    });
+    grid.replaceChildren(...cards);
+    initializeTop10Controls(grid);
 }
+
 
 /* =========================================================
    LIVE TV — CHARGEMENT DES CHAÎNES
@@ -1454,17 +1587,20 @@ function renderMediaGrid(results, onSelect) {
     results.forEach(media => {
         const id = getMediaId(media); if (!id) return;
         const title = getMediaTitle(media);
-        const poster = getMediaPoster(media);
         const year = getMediaYear(media);
-        const type = media.media_type || (media.first_air_date ? "tv" : getMediaType(media));
+        const type = mediaKind(media);
         const card = document.createElement("article");
-        card.className = "media-card"; card.tabIndex = 0;
+        card.className = "media-card";
+        card.tabIndex = 0;
         card.innerHTML = `
             <div class="media-poster">
-                ${poster ? `<img src="${escapeHTML(poster)}" alt="${escapeHTML(title)}" loading="lazy">` : `<div class="poster-placeholder">R</div>`}
-                <span class="media-type">${type === "tv" ? "Série / Anime" : "Film"}</span>
+                <span class="media-type">${type}</span>
             </div>
-            <div class="media-card-info"><h3>${escapeHTML(title)}</h3><span>${escapeHTML(year || "Date inconnue")}</span></div>`;
+            <div class="media-card-info">
+                <h3>${escapeHTML(title)}</h3>
+                <span><span class="list-kind">${type} · </span>${escapeHTML(year || "Date inconnue")}</span>
+            </div>`;
+        renderCardPoster(card.querySelector(".media-poster"), media, DOM.mediaGrid);
         card.dataset.mediaId = String(id);
         card.setAttribute("role", "button");
         card.addEventListener("click", () => onSelect(media));
@@ -1495,6 +1631,7 @@ function extractSheet(response) {
 
 async function openMedia(media, options = {}) {
     const id = getMediaId(media); if (!id) return;
+    STATE.detailOrigin = options.source ? { url: options.returnTo, section: options.source, focus: document.activeElement } : null;
     if (!options.fromRoute) pushUrl(buildWatchUrl(getMediaTitle(media)));
     const requestId = ++STATE.sheetRequestId;
     STATE.seasonLoadId++; STATE.episodeRequestId++;
@@ -1502,7 +1639,7 @@ async function openMedia(media, options = {}) {
     STATE.currentEpisodes = []; STATE.seasonNumbers = []; STATE.seasonCache.clear(); STATE.isLoadingEpisode = false;
     hideElement(DOM.playerSection); showElement(DOM.detailSection);
     if (DOM.detailContent) DOM.detailContent.innerHTML = `<div class="detail-loading"><div class="loading-spinner"></div><p>Chargement...</p></div>`;
-    DOM.detailSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    DOM.detailSection?.scrollIntoView({ behavior: motionReduced() ? "instant" : "smooth", block: "start" });
 
     try {
         const response = await apiRequest(CONFIG.ENDPOINTS.SHEET(id));
@@ -1955,7 +2092,7 @@ function openPlayer(title) {
     const player = initializePlayer();
     if (player && player.setTitle) player.setTitle(title);
     ensureDownloadPanel();
-    DOM.playerSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    DOM.playerSection?.scrollIntoView({ behavior: motionReduced() ? "instant" : "smooth", block: "start" });
     startResumeTick();
 }
 
@@ -2143,9 +2280,10 @@ async function downloadEpisodes(queue) {
 async function playMovie(sheet, options = {}) {
     const requestId = ++STATE.episodeRequestId;
     const isCurrent = () => requestId === STATE.episodeRequestId;
-    enterRaykoFullscreen();
-    playRaykoSound("launch");
-    await playCinematicTransition(getMediaTitle(sheet), getMediaPoster(sheet));
+    if (!options.resuming) {
+        enterRaykoFullscreen();
+        await playCinematicTransition(getMediaTitle(sheet));
+    }
     if (!isCurrent()) return;
     // Films : désactiver explicitement le mode TV en direct.
     initializePlayer()?.setLiveMode(false);
@@ -2171,11 +2309,12 @@ async function playEpisode(seasonNumber, episodeNumber, options = {}) {
     if (STATE.currentSheet && getMediaType(STATE.currentSheet) === "movie") {
         return playMovie(STATE.currentSheet, options);
     }
-    enterRaykoFullscreen();
-    playRaykoSound("launch");
-    const chosenEpisode = STATE.currentEpisodes.find((i, idx) => getEpisodeNumber(i, idx) === episodeNumber);
-    const episodeLabel = chosenEpisode ? (chosenEpisode.title || chosenEpisode.name || chosenEpisode.episode_title || "") : "";
-    await playCinematicTransition(`${getMediaTitle(STATE.currentSheet)} · S${seasonNumber} E${episodeNumber}${episodeLabel ? ` — ${episodeLabel}` : ""}`, getEpisodePoster(chosenEpisode) || getMediaPoster(STATE.currentSheet));
+    if (!options.resuming) {
+        enterRaykoFullscreen();
+        const chosen = STATE.currentEpisodes.find((item, index) => getEpisodeNumber(item, index) === episodeNumber);
+        const title = chosen?.title || chosen?.name || chosen?.episode_title;
+        await playCinematicTransition(`${getMediaTitle(STATE.currentSheet)} · S${seasonNumber} E${episodeNumber}${title ? " — " + title : ""}`);
+    }
     const id = getCurrentMediaId(); if (!id || STATE.isLoadingEpisode) return;
     // Épisodes : conserver le lecteur classique, sans badge EN DIRECT.
     initializePlayer()?.setLiveMode(false);
@@ -2440,7 +2579,7 @@ function showAuthModal() {
     modal.innerHTML = `
         <div class="modal auth-modal">
             <div class="auth-ambient auth-ambient-one"></div><div class="auth-ambient auth-ambient-two"></div>
-            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png?v=rayko-r" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
+            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png?v=rayko-r2" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
             <div class="auth-mode-label" id="authModeLabel">CONNEXION</div>
             <div class="auth-panels">
                 <div class="auth-panel active" id="panel-login">
@@ -2582,8 +2721,8 @@ function showSoundSettings() {
     modal.id = "soundSettingsModal";
     modal.className = "rayko-settings-overlay";
     const choices = {
-        hover: [["silent","Désactivé"],["soft","Doux"],["bubble","Bulle"],["tick","Petit tick"]],
-        click: [["silent","Désactivé"],["pop","Pop"],["tap","Tap"],["digital","Digital"]],
+        hover: [["silent","Désactivé"],["soft","Reflet"],["bubble","Goutte"],["tick","Perle"]],
+        click: [["silent","Désactivé"],["pop","Cristal"],["tap","Feutré"],["digital","Éclat"]],
         launch: [["silent","Désactivé"],["cinema","Cinématique"],["anime","Anime"],["soft","Doux"]]
     };
     const selectHTML = (kind, label) => `<label class="rayko-sound-field"><span>${label}</span><select data-sound-kind="${kind}">${choices[kind].map(([value,name])=>`<option value="${value}" ${settings[kind]===value?"selected":""}>${name}</option>`).join("")}</select><button type="button" class="rayko-preview-sound" data-preview="${kind}" aria-label="Tester ${label}">▶ Tester</button></label>`;
@@ -2595,7 +2734,7 @@ function showSoundSettings() {
         <input id="raykoSoundVolume" class="rayko-volume-slider" type="range" min="0" max="100" value="${settings.volume}">
         <p class="rayko-settings-hint">Choisis un son différent pour chaque interaction, puis utilise « Tester » pour l'écouter.</p>
         <div class="rayko-graphics-section"><div class="rayko-graphics-heading"><span class="rayko-settings-eyebrow">PERFORMANCES</span><h3>Graphismes</h3><p>Adapte RaykoStream à la puissance de ton PC.</p></div><label class="rayko-graphics-field"><span>Préréglage</span><select id="raykoGraphicsPreset">${Object.entries(RAYKO_GRAPHICS_PRESETS).map(([key,p])=>`<option value="${key}" ${graphicsPreset===key?"selected":""}>${p.label}</option>`).join("")}</select></label><p class="rayko-graphics-description" id="raykoGraphicsDescription">${RAYKO_GRAPHICS_PRESETS[graphicsPreset].description}</p></div>
-        ${selectHTML("hover","Survol des affiches")}${selectHTML("click","Clic sur les boutons")}${selectHTML("launch","Lancement d'un film / épisode")}
+        ${selectHTML("hover","Survol")}${selectHTML("click","Clic")}${selectHTML("launch","Lancement d'un film / épisode")}
         <footer><button type="button" class="rayko-settings-reset">Réinitialiser</button><button type="button" class="rayko-settings-save">Enregistrer</button></footer>
       </section>`;
     document.body.appendChild(modal);
@@ -2622,9 +2761,7 @@ function showSoundSettings() {
     const volume=modal.querySelector("#raykoSoundVolume");
     volume.addEventListener("input",()=>{modal.querySelector("#raykoVolumeValue").textContent=volume.value+"%";});
     modal.querySelectorAll("[data-preview]").forEach(btn=>btn.addEventListener("click",()=>{
-        const kind=btn.dataset.preview, current=read();
-        saveRaykoSoundSettings(current);
-        playRaykoSound(kind);
+        playRaykoSound(btn.dataset.preview, null, read());
     }));
     modal.querySelector(".rayko-settings-reset").addEventListener("click",()=>{
         modal.querySelector("#raykoSoundsEnabled").checked=true; volume.value=35;
@@ -3174,6 +3311,14 @@ function setupKeyboardControls() {
 function showCatalog() {
     STATE.sheetRequestId++; STATE.seasonLoadId++; STATE.episodeRequestId++; stopResumeTick();
     hideElement(DOM.detailSection); hideElement(DOM.playerSection);
+    const origin = STATE.detailOrigin;
+    STATE.detailOrigin = null;
+    if (origin) {
+        history.pushState({ rayko: true }, "", origin.url);
+        origin.section.scrollIntoView({ block: "start" });
+        origin.focus?.focus({ preventScroll: true });
+        return;
+    }
     const url = STATE.explorerFilter
         ? explorerURL(STATE.explorerFilter, STATE.explorerPage)
         : "/";
@@ -3184,7 +3329,13 @@ function showCatalog() {
 async function checkAPI() { try { await apiRequest(CONFIG.ENDPOINTS.SEARCH("test")); setApiStatus(true); } catch { setApiStatus(false); } }
 
 async function initializeRaykoStream() {
-    // 0. Top 10 (accueil)
+    applyRaykoGraphicsPreset(getRaykoGraphicsPreset());
+    initializeViewSwitch(document.getElementById("catalog"));
+    initializeViewSwitch(document.getElementById("top10Section"));
+    document.getElementById("jumpToTop10")?.addEventListener("click", () => {
+        document.getElementById("top10Section").scrollIntoView({ block: "start" });
+        document.querySelector("#top10Grid button")?.focus({ preventScroll: true });
+    });
     if (document.getElementById("top10Grid")) loadTop10();
 
     // Auth
@@ -3227,7 +3378,6 @@ async function initializeRaykoStream() {
     // 7. Clavier + API
     setupKeyboardControls(); 
     initializeBlurToggle();
-    applyRaykoGraphicsPreset(getRaykoGraphicsPreset());
     checkAPI();
 
     // 8. Routing

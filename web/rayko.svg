@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <title>Rayko Stream</title>
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#57dcfb"/><stop offset=".18" stop-color="#0968a2"/>
+      <stop offset=".48" stop-color="#082f59"/><stop offset=".76" stop-color="#04686e"/><stop offset="1" stop-color="#28f1c0"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".75" y2="1">
+      <stop stop-color="#f0fffe"/><stop offset=".35" stop-color="#3faee1"/>
+      <stop offset=".65" stop-color="#1182a7"/><stop offset="1" stop-color="#aaffea"/>
+    </linearGradient>
+    <linearGradient id="foam" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#39baff" stop-opacity=".85"/><stop offset=".52" stop-color="#4fdbd8" stop-opacity=".06"/><stop offset="1" stop-color="#8ffff1"/>
+    </linearGradient>
+    <linearGradient id="letter" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#e7faff"/><stop offset="1" stop-color="#79e3ff"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="3" y="3" width="122" height="122" rx="35"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#glass)" d="M0 0h128v128H0z"/>
+    <path fill="url(#foam)" d="M-4 86C35 137 108 122 134 34v98H-4Z"/>
+    <path fill="url(#foam)" d="M-2 130C22 66 103 154 131 55v76Z"/>
+    <path fill="none" stroke="url(#rim)" stroke-width="1.6" d="M-2 130C22 66 103 154 131 55"/>
+    <path fill="#cbffff" opacity=".14" d="M-2 70C10 19 75 54 116 1H-2Z"/>
+    <path fill="none" stroke="url(#letter)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"
+          d="M43 90V42q0-5 5-5h19a17 17 0 0 1 0 34H53"/>
+    <path fill="none" stroke="#77ffe0" stroke-width="10" stroke-linecap="round" d="M64 71 86 91"/>
+    <path fill="#8affea" d="M56 48q0-2 2-1l11 6q2 1 0 2l-11 6q-2 1-2-1Z"/>
+  </g>
+  <rect x="3" y="3" width="122" height="122" rx="35" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <path d="M12 32Q16 10 40 10H70" fill="none" stroke="#fff" opacity=".54" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
