@@ -1,0 +1,12 @@
+{
+  "name": "Rayko Stream",
+  "short_name": "Rayko Stream",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06182e",
+  "theme_color": "#09203a",
+  "icons": [
+    { "src": "/logo2.png?v=rayko-desktop-1", "sizes": "180x180", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/favicon.ico?v=rayko-desktop-1", "sizes": "16x16 32x32 48x48 128x128 256x256", "type": "image/x-icon" }
+  ]
+}
