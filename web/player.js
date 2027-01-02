@@ -49,7 +49,8 @@ window.RaykoUI = (() => {
         root.tabIndex = 0;
         video._ryRoot = root;
         video.parentNode.insertBefore(root, video);
-        root.appendChild(video);
+        const stage = el("div", "ry-stage");
+        stage.appendChild(video);
         video.classList.add("ry-video");
 
         const title = el("div", "ry-title");
@@ -61,6 +62,10 @@ window.RaykoUI = (() => {
 
         const controls = el("div", "ry-controls");
         const progress = el("div", "ry-progress");
+        progress.tabIndex = 0;
+        progress.setAttribute("role", "slider");
+        progress.setAttribute("aria-label", "Position de lecture");
+        progress.setAttribute("aria-valuemin", "0");
         const buf = el("div", "ry-buf");
         const fill = el("div", "ry-fill");
         const knob = el("div", "ry-knob");
@@ -75,7 +80,10 @@ window.RaykoUI = (() => {
         const vol = el("input", "ry-vol");
         vol.type = "range"; vol.min = 0; vol.max = 1; vol.step = 0.02; vol.value = 1;
         vol.setAttribute("aria-label", "Volume");
-        const time = el("div", "ry-time", "0:00 / 0:00");
+        const time = el("div", "ry-time");
+        const elapsed = el("span", "ry-elapsed");
+        const duration = el("span", "ry-duration");
+        time.append(elapsed, duration);
         const liveBadge = el("div", "ry-live-badge", "<span></span> EN DIRECT");
         const spacer = el("div", "ry-spacer");
         const bNext = el("button", "ry-nextbtn", I.next + "<span></span>");
@@ -89,11 +97,11 @@ window.RaykoUI = (() => {
         const bPip = btn("ry-pip", I.pip, "Picture-in-picture");
         const bFs = btn("ry-fs", I.fs, "Plein écran (f)");
         if (!document.pictureInPictureEnabled) bPip.style.display = "none";
-        const speedWrap = el("div", "ry-speedwrap");
-        
+
         row.append(bPlay, bBack, bFwd, bMute, vol, time, liveBadge, spacer, bNext, setWrap, bPip, bFs);
-        controls.append(progress, row);
-        root.append(title, spinner, bigPlay, toast, subBox, controls);
+        controls.append(row, progress);
+        stage.append(title, spinner, bigPlay, toast, subBox);
+        root.append(stage, controls);
 
         let hideT = null, dragging = false, toastT = null;
         const dur = () => (isFinite(video.duration) ? video.duration : 0);
@@ -101,8 +109,8 @@ window.RaykoUI = (() => {
         function showUI() {
             root.classList.add("ry-ui");
             clearTimeout(hideT);
-            if (!video.paused && !dragging) {
-                hideT = setTimeout(() => { root.classList.remove("ry-ui"); menu.classList.remove("open"); }, 2800);
+            if (!video.paused && !dragging && !menu.classList.contains("open")) {
+                hideT = setTimeout(() => root.classList.remove("ry-ui"), 2200);
             }
         }
         function flash(text) {
@@ -136,6 +144,9 @@ window.RaykoUI = (() => {
             root.classList.toggle("ry-fullscreen", a);
             document.documentElement.classList.toggle("ry-noscroll", pseudoFs);
             bFs.innerHTML = a ? I.fsx : I.fs;
+            bFs.setAttribute("aria-label", a ? "Quitter le plein écran (f)" : "Plein écran (f)");
+            bFs.title = bFs.getAttribute("aria-label");
+            showUI();
             styleSubs();
         }
         function lockLandscape() { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (_) {} }
@@ -167,14 +178,20 @@ window.RaykoUI = (() => {
             const pct = d ? (video.currentTime / d) * 100 : 0;
             fill.style.width = pct + "%";
             knob.style.left = pct + "%";
-            time.textContent = fmt(video.currentTime) + " / " + fmt(d);
+            elapsed.textContent = fmt(video.currentTime);
+            duration.textContent = " / " + fmt(d);
+            time.title = time.textContent;
+            progress.setAttribute("aria-valuemax", Math.ceil(d));
+            progress.setAttribute("aria-valuenow", Math.floor(video.currentTime));
+            progress.setAttribute("aria-valuetext", fmt(video.currentTime) + " sur " + fmt(d));
+            progress.setAttribute("aria-disabled", String(!d));
             if (video.buffered.length) {
                 let end = 0;
                 for (let i = 0; i < video.buffered.length; i++) {
                     if (video.buffered.start(i) <= video.currentTime + 0.5) end = Math.max(end, video.buffered.end(i));
                 }
-                buf.style.width = d ? (end / d) * 100 + "%" : "0%";
-            }
+                buf.style.width = d ? Math.min(1, end / d) * 100 + "%" : "0%";
+            } else buf.style.width = "0%";
         }
         function updatePlay() {
             const ended = video.ended;
@@ -182,6 +199,10 @@ window.RaykoUI = (() => {
             root.classList.toggle("ry-paused", paused);
             const ic = ended ? I.replay : paused ? I.play : I.pause;
             bPlay.innerHTML = ic;
+            const label = ended ? "Revoir" : paused ? "Lecture" : "Pause";
+            bPlay.title = label + " (espace)";
+            bPlay.setAttribute("aria-label", bPlay.title);
+            bigPlay.setAttribute("aria-label", label);
             bigPlay.innerHTML = ended ? I.replay : I.play;
             showUI();
         }
@@ -205,6 +226,15 @@ window.RaykoUI = (() => {
         // clic : lecture/pause ; double clic : plein écran
         let clickT = null;
         video.addEventListener("click", ev => {
+            if (menu.classList.contains("open")) {
+                menu.classList.remove("open");
+                showUI();
+                return;
+            }
+            if (ev.pointerType === "touch" && fsActive() && !root.classList.contains("ry-ui")) {
+                showUI();
+                return;
+            }
             if (clickT) {
                 clearTimeout(clickT); clickT = null;
                 const r = video.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width;
@@ -301,8 +331,15 @@ window.RaykoUI = (() => {
         function item(label, value, onclick, active) {
             const o = el("button", "ry-opt" + (active ? " active" : ""));
             o.type = "button";
-            o.innerHTML = "<span>" + label + "</span>" + (value != null ? "<em>" + value + "</em>" : "");
-            o.addEventListener("click", e => { e.stopPropagation(); onclick(); });
+            const name = el("span");
+            name.textContent = label;
+            o.appendChild(name);
+            if (value != null) {
+                const detail = el("em");
+                detail.textContent = value;
+                o.appendChild(detail);
+            }
+            o.addEventListener("click", e => { e.stopPropagation(); onclick(); showUI(); });
             return o;
         }
         function header(text) {
@@ -364,6 +401,7 @@ window.RaykoUI = (() => {
             const open = !menu.classList.contains("open");
             page = "main"; renderMenu();
             menu.classList.toggle("open", open);
+            showUI();
         });
         menu.addEventListener("click", e => e.stopPropagation());
         video.addEventListener("ratechange", () => { if (menu.classList.contains("open")) renderMenu(); });
@@ -376,46 +414,71 @@ window.RaykoUI = (() => {
         document.addEventListener("webkitfullscreenchange", setFsUI);
 
         // barre de progression : clic, glisser, aperçu du temps au survol
-        function ratio(e) {
+        function preview(e) {
             const r = progress.getBoundingClientRect();
-            const x = (e.touches ? e.touches[0].clientX : e.clientX);
-            return Math.max(0, Math.min(1, (x - r.left) / r.width));
+            const p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            tip.textContent = fmt(p * dur());
+            const edge = tip.offsetWidth / 2;
+            tip.style.left = Math.max(edge, Math.min(r.width - edge, p * r.width)) + "px";
+            return p;
         }
-        function scrub(e) {
+        function scrub(p) {
             const d = dur(); if (!d) return;
-            const p = ratio(e);
             video.currentTime = p * d;
             fill.style.width = p * 100 + "%";
             knob.style.left = p * 100 + "%";
         }
         progress.addEventListener("pointerdown", e => {
+            if (e.button !== 0 || !e.isPrimary || !dur()) return;
             dragging = true; progress.setPointerCapture(e.pointerId);
-            root.classList.add("ry-scrub"); scrub(e);
+            menu.classList.remove("open");
+            showUI();
+            root.classList.add("ry-scrub"); scrub(preview(e));
         });
         progress.addEventListener("pointermove", e => {
-            const d = dur(); const p = ratio(e);
-            tip.textContent = fmt(p * d);
-            const w = progress.clientWidth, tw = tip.offsetWidth;
-            tip.style.left = Math.max(tw / 2, Math.min(w - tw / 2, p * w)) + "px";
-            if (dragging) scrub(e);
+            if (!e.isPrimary) return;
+            const p = preview(e);
+            if (dragging) scrub(p);
         });
-        const endDrag = e => {
+        const endDrag = () => {
             if (!dragging) return;
             dragging = false; root.classList.remove("ry-scrub"); showUI();
         };
         progress.addEventListener("pointerup", endDrag);
         progress.addEventListener("pointercancel", endDrag);
+        progress.addEventListener("lostpointercapture", endDrag);
+        progress.addEventListener("keydown", e => {
+            if (!dur()) return;
+            if (e.key === "Home") scrub(0);
+            else if (e.key === "End") scrub(1);
+            else if (e.key === "ArrowUp") seekBy(5);
+            else if (e.key === "ArrowDown") seekBy(-5);
+            else return;
+            e.stopPropagation();
+            e.preventDefault();
+            showUI();
+        });
 
         root.addEventListener("mousemove", showUI);
-        root.addEventListener("touchstart", showUI, { passive: true });
-        root.addEventListener("mouseleave", () => { if (!video.paused) { clearTimeout(hideT); hideT = setTimeout(() => root.classList.remove("ry-ui"), 600); } });
+        controls.addEventListener("focusin", showUI);
+        controls.addEventListener("touchstart", showUI, { passive: true });
+        root.addEventListener("mouseleave", () => {
+            if (video.paused || dragging || menu.classList.contains("open")) return;
+            clearTimeout(hideT);
+            hideT = setTimeout(() => root.classList.remove("ry-ui"), 600);
+        });
 
         // raccourcis (actifs quand le lecteur a le focus ou la souris dessus)
         root.addEventListener("keydown", e => {
-            if (e.target.tagName === "INPUT" && e.target !== vol) return;
+            if (e.target.tagName === "INPUT") return;
+            if (e.target.closest("button") && e.code === "Space") return;
             const k = e.key.toLowerCase();
             e.stopPropagation(); // évite que le gestionnaire global rejoue la même touche
-            if (k === "escape" && pseudoFs) { exitFs(); }
+            if (k === "escape" && menu.classList.contains("open")) {
+                menu.classList.remove("open");
+                bSet.focus();
+            }
+            else if (k === "escape" && pseudoFs) { exitFs(); }
             else if (e.code === "Space" || k === "k") { e.preventDefault(); toggle(); }
             else if (!root.classList.contains("ry-live") && (k === "arrowright" || k === "l")) { e.preventDefault(); seekBy(k === "l" ? 10 : 5); }
             else if (!root.classList.contains("ry-live") && (k === "arrowleft" || k === "j")) { e.preventDefault(); seekBy(k === "j" ? -10 : -5); }
@@ -437,6 +500,7 @@ window.RaykoUI = (() => {
                 bNext.style.display = label ? "" : "none";
                 bNext.querySelector("span").textContent = label || "";
                 bNext.title = label || "";
+                bNext.setAttribute("aria-label", label || "Épisode suivant");
             },
             setSubtitleHook(fn) { subHook = fn; },
             setLanguages(data) {

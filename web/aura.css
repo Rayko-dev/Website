@@ -116,7 +116,7 @@ body > .footer { width: auto; margin: 0 var(--gutter) var(--gutter); padding: 18
   .auth-switch, .auth-brand p, .auth-modal .form-group label, .rayko-graphics-description { color: var(--text-soft) !important; }
   .auth-modal::before { background: radial-gradient(at 0 0, rgb(120 255 224 / 15%), transparent 58%) !important; }
   .auth-ambient { display: none; }
-  .ry-controls, .ry-menu, .ry-title, .live-controls {
+  .ry-menu, .live-controls {
     background: linear-gradient(150deg, rgb(33 70 91 / 88%), rgb(6 25 43 / 94%)) !important;
     -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important;
   }
@@ -285,7 +285,7 @@ body .account-menu button:not(.danger):hover { background: var(--selected); }
 .filter-input, .rayko-settings-panel select, #seasonSelect { color: var(--text); }
 select option { background: var(--bg); color: var(--text); }
 .rayko-settings-panel :is(input, select), .ry-vol { accent-color: var(--mint); }
-.ry-player .ry-controls { border-radius: 12px 12px 0 0; }
+
 
 @media (min-width: 1051px) {
   body { padding-left: calc(var(--rail) + var(--gutter)); }
