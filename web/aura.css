@@ -57,7 +57,7 @@ body > .footer { width: auto; margin: 0 var(--gutter) var(--gutter); padding: 18
 @layer aura-material {
   body { background: var(--background) !important; }
   .background-effects {
-    background: linear-gradient(110deg, rgb(3 18 39 / 64%), rgb(3 32 48 / 56%)), url("/aura-waves.jpg") center / cover no-repeat !important;
+    background: #06182e !important;
   }
   .header, .search-section, .explorer-sidebar, .modal, .rayko-settings-panel, .account-menu,
   .download-panel, .resume-menu, .admin-ban-dialog, .banned-card {
