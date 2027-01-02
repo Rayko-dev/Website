@@ -89,7 +89,7 @@ const CONFIG = {
         EPISODE: (id, s, e) => `/stream/${id}/episode?season=${s}&episode=${e}`,
         MOVIE: id => `/stream/${id}/`,
         LIVE: () => `/tv/`,
-        CATALOG_MOVIES: (page = 1) => `/catalog/movies?page=${page}&sortBy=newest&types=*&categoriesIds=*&franchisesIds=*&displayMode=large&perPage=20`
+        CATALOG_MOVIES: (page = 1) => `/catalog/movies?page=${page}&sortBy=newest&types=movie&categoriesIds=*&franchisesIds=*&displayMode=large&perPage=20`
     }
 };
 
@@ -139,7 +139,7 @@ const STATE = {
     downloadController: null,
     explorerPage: 1,
     explorerTotalPages: 1,
-    explorerFilter: "trending",
+    explorerFilter: null,
     liveServers: [],
     currentLiveChannel: null,
     currentQuality: "auto"
@@ -246,7 +246,8 @@ function formatDuration(minutes) {
 }
 
 function setMessage(msg) {
-    if (DOM.catalogMessage) DOM.catalogMessage.textContent = msg || "";
+    const status = document.getElementById("catalogStatus");
+    if (status) status.textContent = msg || "";
 }
 
 function showElement(el) {
@@ -680,97 +681,168 @@ const TMDB_GENRES = {
     27: "Horreur", 9648: "Mystère", 10749: "Romance", 878: "Sci-Fi", 53: "Thriller"
 };
 
-async function loadExplorer(filterKey = "trending", page = 1) {
-    if (!DOM.mediaGrid) return;
-
-    STATE.explorerFilter = filterKey;
-    STATE.explorerPage = page;
-
-    DOM.mediaGrid.innerHTML = `<div class="loading-spinner" style="margin: 40px auto;"></div>`;
-    if (DOM.resultCount) DOM.resultCount.textContent = "…";
-
-    const titleEl = document.getElementById("explorerTitle");
-    const descEl = document.getElementById("explorerDesc");
-    const msgEl = document.getElementById("catalogMessage");
-
-    if (msgEl) msgEl.style.display = "block";
-
-    let url = "";
-    let title = "";
-    let desc = "";
-    let usePurstream = false;
-
-    if (filterKey === "trending") {
-        url = `https://api.themoviedb.org/3/trending/all/week?api_key=${CONFIG.TMDB_API_KEY}&language=fr-FR`;
-        title = "Tendances de la semaine";
-        desc = "Les films et séries les plus populaires.";
-    } else if (filterKey === "movie") {
-        url = `https://api.themoviedb.org/3/movie/popular?api_key=${CONFIG.TMDB_API_KEY}&language=fr-FR`;
-        title = "Films populaires";
-        desc = "Les plus gros succès du box-office.";
-    } else if (filterKey === "tv") {
-        url = `https://api.themoviedb.org/3/discover/tv?api_key=${CONFIG.TMDB_API_KEY}&language=fr-FR&sort_by=popularity.desc&page=${page}`;
-        title = "Séries & Animes";
-        desc = "Les séries les plus regardées.";
-    } else if (filterKey.startsWith("genre-")) {
-        const genreId = filterKey.split("-")[1];
-        url = `https://api.themoviedb.org/3/discover/movie?api_key=${CONFIG.TMDB_API_KEY}&language=fr-FR&with_genres=${genreId}&sort_by=popularity.desc`;
-        title = `Genre : ${TMDB_GENRES[genreId] || "Inconnu"}`;
-        desc = `Films populaires dans la catégorie ${TMDB_GENRES[genreId]}.`;
-    } else if (filterKey.startsWith("lang-")) {
-        const langCode = filterKey.split("-")[1];
-        url = `https://api.themoviedb.org/3/discover/movie?api_key=${CONFIG.TMDB_API_KEY}&language=fr-FR&with_original_language=${langCode}&sort_by=popularity.desc`;
-        title = `Langue : ${langCode === "ja" ? "Japonais (Anime)" : langCode === "fr" ? "Français" : "Anglais"}`;
-        desc = `Contenus originaux en ${langCode}.`;
+async function fetchExplorerPage(filter, page) {
+    if (filter === "movie") {
+        const response = await apiRequest(CONFIG.ENDPOINTS.CATALOG_MOVIES(page));
+        const movies = response?.data?.items;
+        const current = Number(movies?.current_page);
+        const last = Number(movies?.last_page);
+        if (!Array.isArray(movies?.data) || current !== page || !Number.isInteger(last) || last < 0) {
+            throw new Error("Page de films invalide.");
+        }
+        return {
+            items: movies.data,
+            totalPages: Math.max(1, last),
+            title: "Films",
+            description: "Du plus récent au plus ancien"
+        };
     }
 
-    if (titleEl) titleEl.textContent = title;
-    if (descEl) descEl.textContent = desc;
-
-    try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("Erreur API");
-
-        const data = await res.json();
-        let items = [];
-
-        if (usePurstream) {
-            items = extractSearchResults(data);
-            const pagination = data?.pagination || data?.meta || data || {};
-            STATE.explorerTotalPages = pagination?.totalPages ?? pagination?.total_pages ?? pagination?.last_page ?? pagination?.total ?? 1;
-            if (STATE.explorerTotalPages < 1) STATE.explorerTotalPages = 1;
+    const params = new URLSearchParams({
+        api_key: CONFIG.TMDB_API_KEY,
+        language: "fr-FR",
+        page: String(page)
+    });
+    let path;
+    let title;
+    let description;
+    if (filter === "trending") {
+        path = "trending/all/week";
+        title = "Tendances de la semaine";
+        description = "Les films et séries les plus populaires.";
+    } else if (filter === "tv") {
+        path = "discover/tv";
+        params.set("sort_by", "popularity.desc");
+        title = "Séries & Animes";
+        description = "Les séries les plus regardées.";
+    } else {
+        path = "discover/movie";
+        params.set("sort_by", "popularity.desc");
+        const [kind, value] = filter.split("-");
+        if (kind === "genre") {
+            params.set("with_genres", value);
+            title = TMDB_GENRES[value];
+            description = "Films populaires de la catégorie";
         } else {
-            items = (data.results || []).filter(i => i.media_type !== "person");
-            STATE.explorerTotalPages = data?.total_pages ?? 1;
+            params.set("with_original_language", value);
+            title = { ja: "Japonais", fr: "Français", en: "Anglais" }[value];
+            description = "Films en version originale";
         }
+    }
+    const response = await fetch(`https://api.themoviedb.org/3/${path}?${params}`);
+    if (!response.ok) throw new Error("Catalogue indisponible.");
+    const data = await response.json();
+    const today = new Date().toISOString().slice(0, 10);
+    const items = data.results.filter(item => {
+        const date = item.release_date || item.first_air_date;
+        return item.media_type !== "person" && (!date || date <= today);
+    });
+    return { items, title, description, totalPages: Math.max(1, data.total_pages || 1) };
+}
 
-        // Masquer les contenus pas encore sortis (date de sortie future)
-        const today = new Date().toISOString().slice(0, 10);
-        items = items.filter(i => {
-            const d = i.release_date || i.first_air_date || "";
-            return !d || d <= today;
-        });
-
-        STATE.explorerPage = page;
-
-        DOM.mediaGrid.innerHTML = "";
-        if (DOM.resultCount) DOM.resultCount.textContent = items.length;
-
-        if (!items.length) {
-            DOM.mediaGrid.innerHTML = `<p class="empty-message">Aucun résultat.</p>`;
-            renderExplorerPagination();
-            return;
-        }
-
-        if (filterKey === "trending" && page === 1) initializeSpotlight(items);
-        renderExplorerGrid(items);
-        renderExplorerPagination();
-    } catch (err) {
-        console.error("[Explorer] Erreur:", err);
-        DOM.mediaGrid.innerHTML = `<p class="empty-message">Erreur de chargement.</p>`;
-        renderExplorerPagination();
+function setExplorerFilter(filter) {
+    for (const button of document.querySelectorAll("#catalog [data-filter]")) {
+        const active = button.dataset.filter === filter;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
     }
 }
+
+function renderExplorerPagination(loading = false) {
+    const pagination = document.getElementById("explorerPagination");
+    if (!pagination) return;
+    const { explorerPage: page, explorerTotalPages: total } = STATE;
+    pagination.hidden = !STATE.explorerFilter || total <= 1;
+    document.getElementById("explorerPageInfo").textContent = `Page ${page} / ${total}`;
+    document.getElementById("explorerPrevPage").disabled = loading || page <= 1;
+    document.getElementById("explorerNextPage").disabled = loading || page >= total;
+}
+
+function explorerURL(filter, page) {
+    const base = document.body.dataset.page === "catalog" ? "/catalog" : "/";
+    const params = new URLSearchParams({ filter, page: String(page) });
+    return base + "?" + params + "#catalog";
+}
+
+async function loadExplorer(filter, page, navigate = false) {
+    if (!DOM.mediaGrid) return;
+    // Search and filters share the grid. Only the latest request may update it.
+    const requestId = ++STATE.searchRequestId;
+    DOM.mediaGrid.setAttribute("aria-busy", "true");
+    setExplorerFilter(filter);
+    renderExplorerPagination(true);
+    const status = document.getElementById("catalogStatus");
+    status.textContent = "Chargement de la page " + page + "…";
+    try {
+        const result = await fetchExplorerPage(filter, page);
+        if (requestId !== STATE.searchRequestId) return;
+        if (page > result.totalPages) {
+            return loadExplorer(filter, result.totalPages, navigate);
+        }
+        STATE.explorerFilter = filter;
+        STATE.explorerPage = page;
+        STATE.explorerTotalPages = result.totalPages;
+        STATE.currentSearch = filter === "movie" ? result.items : [];
+        document.getElementById("explorerTitle").textContent = result.title;
+        document.getElementById("explorerDesc").textContent = result.description;
+        DOM.catalogMessage.style.display = "block";
+        status.textContent = result.items.length ? "" : "Aucun résultat.";
+        if (DOM.searchInput) DOM.searchInput.value = "";
+        renderMediaGrid(result.items, filter === "movie" ? openMedia : searchByTitle);
+        if (navigate) {
+            const url = explorerURL(filter, page);
+            if (location.pathname + location.search + location.hash !== url) {
+                history.pushState({ rayko: true }, "", url);
+            }
+            document.getElementById("catalog").scrollIntoView({ block: "start" });
+        }
+    } catch (error) {
+        if (requestId !== STATE.searchRequestId) return;
+        setExplorerFilter(STATE.explorerFilter);
+        status.textContent = "Impossible de charger la page " + page + ". ";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "Réessayer";
+        retry.addEventListener("click", () => loadExplorer(filter, page, navigate));
+        status.appendChild(retry);
+        if (navigate) document.getElementById("catalog").scrollIntoView({ block: "start" });
+    } finally {
+        if (requestId === STATE.searchRequestId) {
+            DOM.mediaGrid.removeAttribute("aria-busy");
+            renderExplorerPagination();
+        }
+    }
+}
+
+function loadExplorerFromURL() {
+    const params = new URLSearchParams(location.search);
+    const filter = params.get("filter");
+    const page = Number(params.get("page"));
+    const valid = Array.from(document.querySelectorAll("#catalog [data-filter]"))
+        .some(button => button.dataset.filter === filter);
+    return loadExplorer(valid ? filter : "movie", Number.isSafeInteger(page) && page > 0 ? page : 1);
+}
+
+function initializeExplorer() {
+    if (!DOM.mediaGrid) return;
+    document.querySelectorAll("#catalog [data-filter]").forEach(button => {
+        button.addEventListener("click", () => loadExplorer(button.dataset.filter, 1, true));
+    });
+    document.getElementById("explorerPrevPage").addEventListener("click", () => {
+        if (STATE.explorerPage > 1) loadExplorer(STATE.explorerFilter, STATE.explorerPage - 1, true);
+    });
+    document.getElementById("explorerNextPage").addEventListener("click", () => {
+        if (STATE.explorerPage < STATE.explorerTotalPages) loadExplorer(STATE.explorerFilter, STATE.explorerPage + 1, true);
+    });
+    if (parseRoute().type === "home") loadExplorerFromURL();
+}
+
+function searchByTitle(item) {
+    const title = getMediaTitle(item);
+    if (DOM.searchInput) DOM.searchInput.value = title;
+    searchMedia(title);
+}
+
 
 function initializeGlassNavigation() {
     const nav = document.querySelector(".header-nav");
@@ -849,23 +921,22 @@ async function loadTop10() {
     const grid = document.getElementById("top10Grid");
     if (!grid) return;
     try {
-        const res = await fetch(`${CONFIG.API_BASE}${CONFIG.ENDPOINTS.CATALOG_MOVIES()}`);
-        const json = await res.json();
-        const items = json?.data?.items || [];
+        const { items } = await fetchExplorerPage("trending", 1);
         if (!items.length) { grid.closest("#top10Section")?.remove(); return; }
-        items.forEach((item, i) => {
-            const title = item.title || item.name || "Sans titre";
-            const poster = item.large_poster_path || item.small_poster_path || "";
+        initializeSpotlight(items);
+        items.slice(0, 10).forEach((item, i) => {
+            const title = getMediaTitle(item);
+            const poster = getMediaPoster(item);
             const card = document.createElement("article");
             card.className = "top10-card";
             card.tabIndex = 0;
             card.innerHTML = `
                 <span class="top10-rank">${i + 1}</span>
-                <div class="top10-poster">${poster ? `<img src="${poster}" alt="${title}" loading="lazy" decoding="async">` : `<div class="poster-placeholder">R</div>`}</div>
-                <div class="top10-info"><h3>${title}</h3></div>`;
+                <div class="top10-poster">${poster ? `<img src="${escapeHTML(poster)}" alt="${escapeHTML(title)}" loading="lazy" decoding="async">` : `<div class="poster-placeholder">R</div>`}</div>
+                <div class="top10-info"><h3>${escapeHTML(title)}</h3></div>`;
             card.addEventListener("click", () => {
-                if (DOM.searchInput) DOM.searchInput.value = title;
-                searchMedia(title);
+                searchByTitle(item);
+                document.getElementById("catalog").scrollIntoView({ block: "start" });
             });
             grid.appendChild(card);
         });
@@ -883,91 +954,6 @@ async function loadTop10() {
     } catch (_) {
         grid.closest("#top10Section")?.remove();
     }
-}
-
-function renderExplorerGrid(items) {
-    if (!DOM.mediaGrid) return;
-
-    items.forEach(item => {
-        const title = item.title || item.name || item.original_title || item.original_name || "Sans titre";
-        const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : "";
-        const year = (item.release_date || item.first_air_date || "").substring(0, 4);
-        const type = item.media_type === "tv" || item.first_air_date ? "tv" : "movie";
-
-        const card = document.createElement("article");
-        card.className = "media-card";
-        card.tabIndex = 0;
-
-        card.innerHTML = `
-            <div class="media-poster">
-                ${poster ? `<img src="${poster}" alt="${title}" loading="lazy">` : `<div class="poster-placeholder">R</div>`}
-                <span class="media-type">${type === "tv" ? "Série / Anime" : "Film"}</span>
-            </div>
-            <div class="media-card-info">
-                <h3>${title}</h3>
-                <span>${year || "Date inconnue"}</span>
-            </div>`;
-
-        card.addEventListener("click", () => {
-            if (DOM.searchInput) DOM.searchInput.value = title;
-            searchMedia(title);
-        });
-
-        DOM.mediaGrid.appendChild(card);
-    });
-}
-
-function renderExplorerPagination() {
-    const container = document.getElementById("mediaGrid");
-    if (!container) return;
-
-    let pag = document.getElementById("explorerPagination");
-    if (!pag) {
-        pag = document.createElement("div");
-        pag.id = "explorerPagination";
-        pag.className = "explorer-pagination";
-        container.parentNode.appendChild(pag);
-    }
-
-    pag.hidden = false;
-
-    const pageInfo = document.getElementById("explorerPageInfo");
-    if (pageInfo) {
-        pageInfo.textContent = `Page ${STATE.explorerPage} / ${STATE.explorerTotalPages}`;
-    }
-
-    const prevBtn = document.getElementById("explorerPrevPage");
-    const nextBtn = document.getElementById("explorerNextPage");
-
-    if (prevBtn) {
-        prevBtn.disabled = STATE.explorerPage <= 1;
-        prevBtn.classList.toggle("disabled", STATE.explorerPage <= 1);
-        prevBtn.onclick = () => {
-            if (STATE.explorerPage > 1) loadExplorer(STATE.explorerFilter, STATE.explorerPage - 1);
-        };
-    }
-
-    if (nextBtn) {
-        nextBtn.disabled = STATE.explorerPage >= STATE.explorerTotalPages;
-        nextBtn.classList.toggle("disabled", STATE.explorerPage >= STATE.explorerTotalPages);
-        nextBtn.onclick = () => {
-            if (STATE.explorerPage < STATE.explorerTotalPages) loadExplorer(STATE.explorerFilter, STATE.explorerPage + 1);
-        };
-    }
-}
-
-function initializeExplorer() {
-    const buttons = document.querySelectorAll(".filter-btn");
-
-    buttons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            buttons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            loadExplorer(btn.getAttribute("data-filter"), 1);
-        });
-    });
-
-    loadExplorer("trending", 1);
 }
 
 /* =========================================================
@@ -1422,6 +1408,7 @@ function setApiStatus(online, message = "") {
 function extractSearchResults(response) {
     const data = getData(response); const items = data?.items;
     if (Array.isArray(items)) return items;
+    if (Array.isArray(items?.data)) return items.data;
     if (Array.isArray(items?.movies?.items)) return items.movies.items;
     if (Array.isArray(items?.series?.items)) return items.series.items;
     if (Array.isArray(items?.results)) return items.results;
@@ -1432,9 +1419,14 @@ function extractSearchResults(response) {
 }
 
 async function searchMedia(query, options = {}) {
-    const requestId = ++STATE.searchRequestId;
     if (!query.trim()) { setMessage("Entre un titre."); return; }
-    setMessage("Recherche...");
+    const requestId = ++STATE.searchRequestId;
+    STATE.explorerFilter = null;
+    setExplorerFilter(null);
+    renderExplorerPagination();
+    DOM.mediaGrid?.removeAttribute("aria-busy");
+    if (DOM.catalogMessage) DOM.catalogMessage.style.display = "none";
+    setMessage("Recherche…");
     if (DOM.mediaGrid) DOM.mediaGrid.innerHTML = "";
     hideElement(DOM.detailSection); hideElement(DOM.playerSection);
     if (!options.fromRoute) pushUrl(buildSearchUrl(query));
@@ -1444,7 +1436,7 @@ async function searchMedia(query, options = {}) {
         if (requestId !== STATE.searchRequestId) return;
         const results = extractSearchResults(response);
         STATE.currentSearch = results;
-        renderSearchResults(results);
+        renderMediaGrid(results, openMedia);
         setApiStatus(true);
         setMessage(results.length ? "" : "Aucun résultat.");
     } catch (error) {
@@ -1454,15 +1446,17 @@ async function searchMedia(query, options = {}) {
     }
 }
 
-function renderSearchResults(results) {
+function renderMediaGrid(results, onSelect) {
     if (!DOM.mediaGrid) return;
     DOM.mediaGrid.innerHTML = "";
     if (DOM.resultCount) DOM.resultCount.textContent = results.length;
-    const msgEl = document.getElementById("catalogMessage"); if (msgEl) msgEl.style.display = "none";
 
     results.forEach(media => {
         const id = getMediaId(media); if (!id) return;
-        const title = getMediaTitle(media); const poster = getMediaPoster(media); const year = getMediaYear(media); const type = getMediaType(media);
+        const title = getMediaTitle(media);
+        const poster = getMediaPoster(media);
+        const year = getMediaYear(media);
+        const type = media.media_type || (media.first_air_date ? "tv" : getMediaType(media));
         const card = document.createElement("article");
         card.className = "media-card"; card.tabIndex = 0;
         card.innerHTML = `
@@ -1471,7 +1465,15 @@ function renderSearchResults(results) {
                 <span class="media-type">${type === "tv" ? "Série / Anime" : "Film"}</span>
             </div>
             <div class="media-card-info"><h3>${escapeHTML(title)}</h3><span>${escapeHTML(year || "Date inconnue")}</span></div>`;
-        card.addEventListener("click", () => openMedia(media));
+        card.dataset.mediaId = String(id);
+        card.setAttribute("role", "button");
+        card.addEventListener("click", () => onSelect(media));
+        card.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                card.click();
+            }
+        });
         DOM.mediaGrid.appendChild(card);
     });
 }
@@ -2438,7 +2440,7 @@ function showAuthModal() {
     modal.innerHTML = `
         <div class="modal auth-modal">
             <div class="auth-ambient auth-ambient-one"></div><div class="auth-ambient auth-ambient-two"></div>
-            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png?v=luma" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
+            <div class="auth-brand"><div class="auth-brand-mark"><img src="/logo.png?v=rayko-r" alt="" /></div><div><span class="auth-overline">RAYKO STREAM · ESPACE MEMBRE</span><h2>Content de te revoir<span>.</span></h2><p>Connecte-toi pour retrouver ton univers.</p></div></div>
             <div class="auth-mode-label" id="authModeLabel">CONNEXION</div>
             <div class="auth-panels">
                 <div class="auth-panel active" id="panel-login">
@@ -3172,8 +3174,11 @@ function setupKeyboardControls() {
 function showCatalog() {
     STATE.sheetRequestId++; STATE.seasonLoadId++; STATE.episodeRequestId++; stopResumeTick();
     hideElement(DOM.detailSection); hideElement(DOM.playerSection);
-    if (location.pathname !== "/") history.pushState({ rayko: true }, "", "/");
-    DOM.mediaGrid?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const url = STATE.explorerFilter
+        ? explorerURL(STATE.explorerFilter, STATE.explorerPage)
+        : "/";
+    history.pushState({ rayko: true }, "", url);
+    document.getElementById("catalog")?.scrollIntoView({ block: "start" });
 }
 
 async function checkAPI() { try { await apiRequest(CONFIG.ENDPOINTS.SEARCH("test")); setApiStatus(true); } catch { setApiStatus(false); } }
@@ -3226,9 +3231,17 @@ async function initializeRaykoStream() {
     checkAPI();
 
     // 8. Routing
-    window.addEventListener("popstate", async () => { 
-        stopResumeTick(); 
-        await applyRoute(parseRoute()); 
+    window.addEventListener("popstate", async () => {
+        stopResumeTick();
+        const route = parseRoute();
+        if (route.type === "home" && DOM.mediaGrid) {
+            STATE.sheetRequestId++;
+            hideElement(DOM.detailSection);
+            hideElement(DOM.playerSection);
+            await loadExplorerFromURL();
+            return;
+        }
+        await applyRoute(route);
     });
 
     const initialRoute = parseRoute(); 

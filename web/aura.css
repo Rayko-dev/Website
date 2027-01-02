@@ -253,6 +253,22 @@ body .account-menu button:not(.danger):hover { background: var(--selected); }
 .explorer-sidebar .filter-btn { font-weight: 550; padding: 7px 11px; }
 .explorer-content #catalogMessage { color: var(--text-soft); padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
 .explorer-content #catalogMessage .empty-state-icon { display: none; }
+#catalogStatus:empty { display: none; }
+#catalogStatus { margin: 0 0 16px; font-size: 14px; color: var(--text-soft); }
+#catalogStatus button { background: transparent; color: var(--mint); font: inherit; border: 0; cursor: pointer; text-decoration: underline; }
+#mediaGrid[aria-busy="true"] { opacity: .65; pointer-events: none; }
+#explorerPagination { gap: clamp(8px, 2vw, 22px); margin: 24px auto 0; }
+#explorerPagination .filter-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: auto; min-height: 42px; margin: 0; padding: 8px 15px; font-weight: 600;
+}
+#explorerPagination button:disabled { opacity: .45; cursor: default; }
+#explorerPageInfo { color: var(--text-soft); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 470px) {
+  #explorerPagination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #explorerPageInfo { grid-column: 1 / -1; grid-row: 1; text-align: center; }
+  #explorerPagination .filter-btn { padding: 8px; }
+}
 .media-grid { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 14px; }
 .catalog-section .media-card h3, .resume-section .anime-info h3 { font-weight: 620; color: var(--text); }
 .media-card .media-card-info h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }

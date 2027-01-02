@@ -7,8 +7,8 @@
     <meta name="description" content="Retrouve tous tes films, séries et animes préférés sur RaykoStream. Découvre un large catalogue de contenus et trouve facilement quoi regarder.">
     <title>Rayko Stream</title>
 
-    <link rel="icon" type="image/x-icon" href="/logo2.ico?v=luma">
-    <link rel="apple-touch-icon" href="/logo2.png?v=luma">
+    <link rel="icon" type="image/x-icon" href="/logo2.ico?v=rayko-r">
+    <link rel="apple-touch-icon" href="/logo2.png?v=rayko-r">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <!-- HLS.js pour lire les flux TV en direct -->
@@ -25,7 +25,7 @@
     <header class="header">
         <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
             <div class="brand-icon">
-                <img src="/logo.png?v=luma" alt="Logo Rayko Stream" width="42" height="42" decoding="async" fetchpriority="low" />
+                <img src="/logo.png?v=rayko-r" alt="Logo Rayko Stream" width="42" height="42" decoding="async" fetchpriority="low" />
             </div>
             <div class="brand-text">
                 <span class="brand-name">Rayko <span>Stream</span></span>
@@ -152,8 +152,8 @@
                 <aside class="explorer-sidebar">
                     <div class="filter-group">
                         <h3>Catégories</h3>
-                        <button class="filter-btn active" data-filter="trending">🔥 Tendances</button>
-                        <button class="filter-btn" data-filter="movie">🎬 Films populaires</button>
+                        <button class="filter-btn active" data-filter="movie">🎬 Films</button>
+                        <button class="filter-btn" data-filter="trending">🔥 Tendances</button>
                         <button class="filter-btn" data-filter="tv">📺 Séries & Animes</button>
                     </div>
                     <div class="filter-group">
@@ -183,13 +183,14 @@
                 <div class="explorer-content">
                     <div id="catalogMessage" class="catalog-message" style="display:none;">
                         <div class="empty-state-icon">✦</div>
-                        <h3 id="explorerTitle">Tendances du jour</h3>
+                        <h3 id="explorerTitle">Films</h3>
                         <p id="explorerDesc">Chargement des contenus...</p>
                     </div>
+                    <p id="catalogStatus" role="status"></p>
                     <div id="mediaGrid" class="media-grid"></div>
-                    <div id="explorerPagination" class="explorer-pagination" hidden>
+                    <div id="explorerPagination" class="explorer-pagination" role="navigation" aria-label="Pages du catalogue" hidden>
                         <button type="button" id="explorerPrevPage" class="filter-btn">← Précédent</button>
-                        <span id="explorerPageInfo" style="margin:0 12px;color:var(--text-soft);font-weight:700;">Page 1 / 1</span>
+                        <span id="explorerPageInfo" aria-live="polite">Page 1 / 1</span>
                         <button type="button" id="explorerNextPage" class="filter-btn">Suivant →</button>
                     </div>
                 </div>
@@ -232,7 +233,7 @@
 
     <footer class="footer">
         <div class="footer-brand">
-            <img class="footer-symbol" src="/logo.png?v=luma" width="30" height="30" alt="">
+            <img class="footer-symbol" src="/logo.png?v=rayko-r" width="30" height="30" alt="">
             <span>RAYKO<span>STREAM</span></span>
         </div>
         <p>Une expérience de streaming pensée pour toi.</p>
