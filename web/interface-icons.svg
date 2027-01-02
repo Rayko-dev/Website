@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="home" viewBox="0 0 24 24">
+    <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>
+  </symbol>
+  <symbol id="catalog" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/>
+    <path d="m16 5 3-1 4 15-3 1Z"/>
+  </symbol>
+  <symbol id="live" viewBox="0 0 24 24">
+    <rect x="2.5" y="4" width="19" height="14" rx="3"/><path d="M8 21h8m-4-3v3m-2-13 5 3-5 3Z"/>
+  </symbol>
+  <symbol id="user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-4 3.4-6.1 7.5-6.1s7.5 2.1 7.5 6.1"/>
+  </symbol>
+  <symbol id="search" viewBox="0 0 24 24">
+    <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+  </symbol>
+</svg>

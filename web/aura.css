@@ -1,0 +1,257 @@
+/* The same waves, frost, ink and button colours as Aura by Rayko's Glass.cs. */
+:root {
+  color-scheme: dark;
+  --background: #06182e;
+  --bg: #09203a;
+  --background-soft: #0e2943;
+  --card: #12324b;
+  --surface: #132f48;
+  --surface-2: #153950;
+  --surface-light: #21465b;
+  --surface-hover: #285466;
+  --text: #f7fcff;
+  --text-soft: #c2dbf1;
+  --muted: #abc5d7;
+  --mint: #78ffe0;
+  --primary: #13766f;
+  --purple: var(--mint);
+  --purple-light: #a5fce7;
+  --purple-dark: #136c73;
+  --purple-2: #238889;
+  --cyan: #6bdeff;
+  --border: rgb(218 245 255 / 18%);
+  --border-strong: rgb(164 255 243 / 45%);
+  --shadow: 0 8px 26px rgb(0 20 42 / 30%);
+  --shadow-card: var(--shadow);
+  --shadow-purple: 0 3px 14px rgb(0 30 55 / 24%);
+  --radius: 16px;
+  --radius-large: 22px;
+  --frost: linear-gradient(154deg, rgb(84 124 148 / 73%), rgb(50 81 105 / 72%) 6%, rgb(9 31 60 / 79%) 41%, rgb(21 66 86 / 78%) 94%, rgb(35 85 100 / 82%));
+  --pane: linear-gradient(145deg, rgb(24 65 87 / 83%), rgb(9 32 58 / 91%) 72%);
+  --inset: rgb(4 24 44 / 64%);
+  --button: linear-gradient(145deg, rgb(160 223 239 / 14%), rgb(117 210 218 / 8%));
+  --selected: linear-gradient(115deg, rgb(118 255 224 / 24%), rgb(99 211 242 / 13%));
+  --action: linear-gradient(110deg, #a5fce7, #6bdeff);
+  --rim: rgb(197 236 248 / 33%);
+  --glint: inset 0 1px 0 rgb(255 255 255 / 23%);
+  --glass-blur: blur(15px) saturate(118%);
+  --rail: 214px;
+  --gutter: clamp(16px, 2vw, 32px);
+}
+
+html { background: var(--background); scrollbar-color: #46798a #09203a; }
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--text); }
+body.graphics-low, body.graphics-potato { --glass-blur: none; --frost: linear-gradient(145deg, #2d5068, #102d46 62%, #214c5e); }
+::selection { color: #042743; background: #98f4de; }
+.interface-icon { display: block; width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.main-container, body > .footer { position: relative; }
+.main-container { margin: 0 auto; width: min(100%, 1740px); padding: var(--gutter); }
+.main-container > section { width: 100%; max-width: none; margin: 0 0 22px; scroll-margin-top: 20px; }
+.main-container > :is(.resume-section,.catalog-section,.top10-section,.detail-section,.player-section),
+.main-container > .search-section { padding: clamp(16px, 2.2vw, 32px); }
+body > .footer { width: auto; margin: 0 var(--gutter) var(--gutter); padding: 18px 24px; }
+.footer .footer-credit, .footer .footer-brand span span { color: var(--mint); }
+
+/* The older player, dialogs and performance presets also set material properties
+   with !important. Keep the material in one named layer; layout stays unlayered. */
+@layer aura-material {
+  body { background: var(--background) !important; }
+  .background-effects {
+    background: linear-gradient(110deg, rgb(3 18 39 / 64%), rgb(3 32 48 / 56%)), url("/aura-waves.jpg") center / cover no-repeat !important;
+  }
+  .header, .search-section, .explorer-sidebar, .modal, .rayko-settings-panel, .account-menu,
+  .download-panel, .resume-menu, .admin-ban-dialog, .banned-card {
+    background: var(--frost) !important;
+    border: 1px solid var(--rim) !important;
+    box-shadow: var(--glint), var(--shadow) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+  }
+  .catalog-section, .resume-section, .top10-section, .detail-section, .player-section, body > .footer,
+  .card-info, .media-card, .anime-card, .live-card, .episode-card, .top10-card, .detail-layout {
+    background: var(--pane) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--glint), 0 4px 16px rgb(0 20 42 / 18%) !important;
+  }
+  .modal-overlay, .rayko-settings-overlay { background: rgb(2 15 32 / 76%) !important; }
+  .nav-link, .filter-btn, .back-button, .blur-toggle, .account-button, .header-right .discord-button,
+  .next-episode-top-button, .download-button.secondary, .rayko-preview-sound, .modal-btn, .payment-btn.secondary,
+  .top10-arrow, .resume-reload, .resume-clear, .rayko-sound-toggle, .rayko-graphics-section {
+    background: var(--button) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: none !important;
+    color: var(--text-soft) !important;
+    border-radius: 12px !important;
+  }
+  :is(.nav-link,.filter-btn,.blur-toggle,.back-button,.header-right .discord-button,.account-button,
+      .next-episode-top-button,.resume-reload,.rayko-preview-sound):hover,
+  .nav-link.active, .filter-btn.active, .blur-toggle[aria-pressed="true"], .account-button.is-vip,
+  .auth-tab.active, .admin-tab.active {
+    background: var(--selected) !important; border-color: var(--border-strong) !important; color: var(--mint) !important;
+  }
+  #searchButton, .hero-button, .auth-submit, #subscribeButton, .modal-btn.primary, .payment-btn:not(.secondary),
+  #moviePlayButton, .episode-play-button, #nextEpisodeButton, .download-button:not(.secondary), .rayko-settings-save {
+    background: var(--action) !important; color: #042743 !important;
+    border: 1px solid rgb(233 255 255 / 75%) !important; border-radius: 13px !important;
+    box-shadow: var(--glint), 0 3px 12px rgb(0 20 42 / 20%) !important;
+  }
+  :where(.search-form,.search-input-wrapper,.auth-input-wrap,.filter-input,.live-server-selector,#seasonSelect,
+      .rayko-graphics-field select,.rayko-sound-field select,.live-logo-container,.download-progress-box,.download-range-box) {
+    background: var(--inset) !important; border: 1px solid var(--border) !important; box-shadow: none !important;
+  }
+  .search-form:focus-within, .auth-input-wrap:focus-within { border-color: var(--mint) !important; box-shadow: 0 0 0 3px rgb(120 255 224 / 14%) !important; }
+  .search-form .search-input-wrapper, .search-form #searchInput, .auth-input-wrap input {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  .hero { border: 1px solid var(--rim) !important; box-shadow: var(--glint), var(--shadow) !important; }
+  .media-type, .resume-badge, .episode-number-badge, .top10-rank, .live-server, .live-title {
+    background: rgb(5 26 44 / 88%) !important; color: #caffef !important; border-color: var(--rim) !important;
+  }
+  .auth-brand-mark, .account-avatar, .account-avatar-large, .live-bigplay, .ry-nextbtn, .ry-bigplay {
+    background: var(--selected) !important; color: var(--mint) !important; border-color: var(--rim) !important; box-shadow: var(--glint) !important;
+  }
+  .auth-overline, .auth-mode-label, .auth-input-wrap > span, .auth-switch button, .auth-brand h2 span,
+  .rayko-settings-eyebrow, .rayko-volume-row strong, .heading-accent, .detail-topbar-label,
+  .footer-credit, .empty-state-icon { color: var(--mint) !important; text-shadow: none !important; }
+  .auth-switch, .auth-brand p, .auth-modal .form-group label, .rayko-graphics-description { color: var(--text-soft) !important; }
+  .auth-modal::before { background: radial-gradient(at 0 0, rgb(120 255 224 / 15%), transparent 58%) !important; }
+  .auth-ambient { display: none; }
+  .ry-controls, .ry-menu, .ry-title, .live-controls {
+    background: linear-gradient(150deg, rgb(33 70 91 / 88%), rgb(6 25 43 / 94%)) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important;
+  }
+  .ry-fill, .ry-knob, .download-progress-fill, .progress-bar-fill { background: var(--action) !important; }
+  :focus-visible { outline: 2px solid var(--mint) !important; outline-offset: 3px; }
+  :is(.media-card,.resume-card,.episode-card,.top10-card):hover { border-color: var(--border-strong) !important; }
+}
+
+.header { border-radius: 22px; }
+.brand { gap: 9px; }
+.brand .brand-icon img { display: block; width: 40px; height: 40px; border-radius: 12px; box-shadow: none; filter: none; }
+.brand .brand-name { color: var(--text); font-size: 21px; font-weight: 650; letter-spacing: -.055em; }
+.brand .brand-name span { color: var(--text); }
+.header .nav-link { gap: 12px; font-weight: 600; }
+.header .nav-link::after { content: none; }
+.header .nav-link .interface-icon { color: var(--mint); }
+.header .account-button, #subscribeButton { align-items: center; gap: 8px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+.header .account-button { display: inline-flex; order: 0; margin: 0; font-size: 13px; font-weight: 600; }
+.header .account-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.header .account-avatar { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; }
+.header .api-status { width: fit-content; color: var(--text-soft); background: transparent; border: 0; }
+.status-dot.online { background: var(--mint); box-shadow: 0 0 8px rgb(120 255 224 / 40%); }
+.header-right .discord-button { justify-content: flex-start; font-weight: 600; }
+body .account-menu { position: fixed; z-index: 1000; min-width: 220px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 8px; border-radius: 15px; }
+body .account-menu button:not(.danger):hover { background: var(--selected); }
+
+.main-container .hero {
+  isolation: isolate; min-height: clamp(340px, 33vw, 495px); border-radius: 24px;
+  padding: clamp(30px, 4.5vw, 76px);
+  background: #0a4057 url("/aura-waves.jpg") center 58% / cover no-repeat;
+}
+.hero .hero-overlay { background: linear-gradient(95deg, rgb(3 19 39 / 88%), rgb(4 34 56 / 63%) 36%, transparent 76%); }
+.hero .hero-content { max-width: 530px; }
+.hero .hero-label { padding: 5px 10px; margin-bottom: 20px; color: #dcfff8; background: rgb(5 35 50 / 55%); border-color: rgb(206 255 244 / 29%); font-size: 10px; font-weight: 600; letter-spacing: .14em; }
+.hero .hero-label-dot { background: var(--mint); box-shadow: none; }
+.hero h1 { margin: 0 0 17px; font-size: clamp(46px, 5.2vw, 85px); font-weight: 620; letter-spacing: -.065em; line-height: .99; }
+.hero h1 span { color: #a5fce7; background: none; }
+.hero .hero-description { max-width: 46ch; margin-bottom: 23px; color: #e2f0f8; font-size: clamp(14px, 1.15vw, 17px); line-height: 1.55; }
+.hero-button { gap: 10px; min-height: 44px; padding: 11px 18px; font-weight: 650; }
+.hero-button .play-icon { font-size: 11px; }
+.hero-bottom-line { display: none; }
+
+.main-container .search-section { display: flex; align-items: center; justify-content: space-between; gap: 20px; text-align: left; }
+.main-container .section-heading, .main-container .catalog-heading { margin: 0; }
+.main-container .section-heading { text-align: left; }
+.main-container :is(.catalog-heading,.section-heading,.player-heading) h2 { font-size: clamp(21px, 2vw, 30px); font-weight: 630; line-height: 1.16; letter-spacing: -.04em; }
+.main-container .catalog-heading { display: flex; align-items: center; flex-direction: row; justify-content: space-between; padding-bottom: 15px; gap: 12px; }
+.search-section .search-form { flex: 1 1 275px; max-width: 620px; min-width: 0; flex-direction: row; gap: 4px; padding: 4px; border-radius: 15px; }
+.search-form .search-input-wrapper { padding: 0; min-width: 0; }
+.search-form .search-icon { position: static; display: grid; place-items: center; padding-left: 10px; color: var(--mint); }
+.search-form #searchInput { min-width: 0; height: 40px; padding: 0 8px 0 0; font-family: inherit; color: var(--text); }
+.search-form #searchInput:focus-visible { outline-offset: -2px; }
+.search-form #searchButton { width: auto; height: 40px; padding: 0 14px; gap: 8px; flex: none; justify-content: center; }
+.search-form #searchButton span:first-child { display: inline; }
+.search-form kbd { display: none; }
+.main-container :is(.catalog-section,.resume-section,.top10-section,.search-section,.detail-section,.player-section), body > .footer { border-radius: 22px; }
+.main-container .catalog-count { border-radius: 999px; padding: 5px 11px; background: var(--button); color: var(--text-soft); border: 1px solid var(--border); white-space: nowrap; }
+.catalog-heading .resume-actions { display: flex; gap: 6px; }
+.resume-section :is(.resume-clear,.resume-reload) { padding: 7px 10px; font-weight: 550; }
+.resume-section .empty-message { padding: 16px 0 0; background: transparent; border: 0; text-align: left; color: var(--text-soft); }
+.explorer-layout { gap: clamp(15px, 2vw, 28px); grid-template-columns: 196px minmax(0, 1fr); }
+.explorer-sidebar { border-radius: 17px; padding: 13px; }
+.explorer-sidebar h3 { color: var(--text-soft); letter-spacing: .1em; }
+.explorer-sidebar .filter-btn { font-weight: 550; padding: 7px 11px; }
+.explorer-content #catalogMessage { color: var(--text-soft); padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.explorer-content #catalogMessage .empty-state-icon { display: none; }
+.media-grid { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 14px; }
+.catalog-section .media-card h3, .resume-section .anime-info h3 { font-weight: 620; color: var(--text); }
+.media-card .media-card-info h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+.main-container .back-button { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 8px 14px; }
+.filter-input, .rayko-settings-panel select, #seasonSelect { color: var(--text); }
+select option { background: var(--bg); color: var(--text); }
+.rayko-settings-panel :is(input, select), .ry-vol { accent-color: var(--mint); }
+.ry-player .ry-controls { border-radius: 12px 12px 0 0; }
+
+@media (min-width: 1051px) {
+  body { padding-left: calc(var(--rail) + var(--gutter)); }
+  .header {
+    position: fixed; inset: var(--gutter) auto var(--gutter) var(--gutter);
+    width: var(--rail); min-height: 0; padding: 20px 12px 12px; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 26px;
+  }
+  .header .brand { padding: 0 5px; }
+  .header .header-nav, .header .header-right { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+  .header .header-right { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+  .header .nav-link { min-height: 44px; padding: 9px 13px; }
+  .header .blur-toggle, .header .account-button, .header .discord-button { min-height: 38px; justify-content: flex-start; padding: 7px 12px; }
+  .header .api-status { order: 10; padding: 7px 6px 1px; }
+  .main-container .explorer-sidebar { position: sticky; top: var(--gutter); max-height: calc(100dvh - var(--gutter) * 2); overflow: auto; }
+}
+@media (max-width: 1050px) {
+  .header { position: sticky; top: 8px; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; width: calc(100% - var(--gutter) * 2); min-height: auto; margin: 8px auto 0; padding: 10px 12px; }
+  .header .header-nav { grid-row: 2; grid-column: 1 / -1; display: flex; width: 100%; gap: 6px; padding: 0; }
+  .header .nav-link { flex: 1; justify-content: center; gap: 7px; padding: 7px 8px; }
+  .header .header-right { grid-column: 2; grid-row: 1; width: auto; min-width: 0; justify-content: end; gap: 6px; flex-wrap: wrap; }
+  .header .api-status { display: none; }
+  .header .blur-toggle-label { display: none; }
+  .header .account-button { min-height: 32px; padding: 4px 7px; }
+  .main-container > section { scroll-margin-top: 130px; }
+  .explorer-layout { grid-template-columns: minmax(0, 1fr); }
+  .main-container .explorer-sidebar { display: flex; align-items: center; gap: 8px; position: static; overflow-x: auto; }
+  .explorer-sidebar .filter-group { flex: 0 0 auto; margin: 0; white-space: nowrap; }
+  .explorer-sidebar .filter-group h3 { display: none; }
+  .explorer-sidebar .filter-btn { display: inline-flex; width: auto; }
+}
+@media (max-width: 700px) {
+  :root { --gutter: 10px; }
+  .header { padding: 8px; border-radius: 16px; }
+  .brand { gap: 6px; }
+  .brand .brand-icon img { width: 30px; height: 30px; border-radius: 8px; }
+  .brand .brand-name { font-size: 16px; }
+  .header .nav-link { font-size: 12px; }
+  .header .nav-link .interface-icon { width: 16px; height: 16px; }
+  .header .header-right .discord-button { min-width: 31px; min-height: 31px; width: 31px; padding: 0; justify-content: center; }
+  .header .discord-button span { display: none; }
+  .header .blur-toggle { min-height: 31px; padding: 4px 8px; }
+  .main-container > section { margin-bottom: 12px; }
+  .main-container .hero { min-height: 330px; padding: 30px 22px; border-radius: 19px; background-position: 64% center; }
+  .hero .hero-overlay { background: linear-gradient(95deg, rgb(3 19 39 / 87%), rgb(3 26 45 / 60%) 56%, rgb(3 26 45 / 13%)); }
+  .hero .hero-description { max-width: 34ch; font-size: 14px; }
+  .main-container .search-section { flex-direction: column; align-items: stretch; gap: 13px; }
+  .search-section .search-form { flex: none; max-width: none; }
+  .search-form #searchButton { padding: 0 12px; }
+  .search-form #searchButton span:first-child { display: none; }
+  .main-container .catalog-heading { flex-wrap: wrap; }
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; }
+}
+@media (max-width: 430px) {
+  .header .account-button .account-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .header .account-button .account-badge { display: none; }
+  .header .account-button { padding: 3px; }
+  .header .brand { align-self: start; }
+  .header .header-right { gap: 4px; }
+  .header-right #subscribeButton { padding: 5px 7px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero *, .header *, .search-form *, .modal, .modal * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

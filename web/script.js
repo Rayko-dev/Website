@@ -2220,13 +2220,12 @@ function injectAuthUI() {
     btn.type = "button";
     btn.id = "accountButton";
     btn.className = "account-button";
-    btn.innerHTML = `<span class="account-avatar">👤</span><span class="account-label">Connexion</span>`;
-    btn.style.cssText = "display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border,rgba(192,132,252,.14));border-radius:20px;background:rgba(168,85,247,.05);color:var(--text-soft,#c4bbd0);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s ease;font-family:inherit;";
+    btn.innerHTML = `<span class="account-avatar"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#user"></use></svg></span><span class="account-label">Connexion</span>`;
     const subscribeBtn = document.createElement("button");
     subscribeBtn.type = "button";
     subscribeBtn.id = "subscribeButton";
     subscribeBtn.textContent = "✦ S'abonner";
-    subscribeBtn.style.cssText = "display:none;align-items:center;gap:7px;padding:7px 14px;border:1px solid rgba(192,132,252,.55);border-radius:20px;background:linear-gradient(135deg,#9333ea,#6d28d9);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 3px 14px rgba(139,92,246,.22);transition:transform .18s ease,filter .18s ease;font-family:inherit;";
+    subscribeBtn.style.display = "none";
     subscribeBtn.addEventListener("click", showPaymentModal);
     subscribeBtn.addEventListener("mouseenter", () => { subscribeBtn.style.filter = "brightness(1.12)"; });
     subscribeBtn.addEventListener("mouseleave", () => { subscribeBtn.style.filter = "none"; });
@@ -2243,9 +2242,8 @@ function updateAccountButton() {
     const subscribeBtn = document.getElementById("subscribeButton");
     if (!authUser) {
         if (subscribeBtn) subscribeBtn.style.display = "none";
-        btn.innerHTML = `<span class="account-avatar">👤</span><span class="account-label">Connexion</span>`;
-        btn.style.background = "rgba(168,85,247,.05)";
-        btn.style.color = "var(--text-soft,#c4bbd0)";
+        btn.innerHTML = `<span class="account-avatar"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#user"></use></svg></span><span class="account-label">Connexion</span>`;
+        btn.classList.remove("is-vip");
         return;
     }
 
@@ -2262,9 +2260,7 @@ function updateAccountButton() {
         <span class="account-label">${escapeHTML(authUser.username)}</span>
         ${badge}
     `;
-    btn.style.background = isVip ? "rgba(168,85,247,.18)" : "rgba(168,85,247,.05)";
-    btn.style.borderColor = isVip ? "rgba(168,85,247,.45)" : "rgba(192,132,252,.14)";
-    btn.style.color = "#fff";
+    btn.classList.toggle("is-vip", Boolean(isVip));
 }
 
 let bannedCountdownInterval = null;
@@ -2600,8 +2596,14 @@ function showAccountMenu() {
     `;
 
     const rect = btn.getBoundingClientRect();
-    menu.style.cssText = `position:fixed;top:${rect.bottom + 8}px;right:${window.innerWidth - rect.right}px;min-width:220px;background:var(--card,#1a1826);border:1px solid var(--border,rgba(192,132,252,.14));border-radius:12px;padding:8px;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.4);font-family:inherit;`;
     document.body.appendChild(menu);
+    const gap = 8;
+    const left = Math.max(gap, Math.min(rect.left, window.innerWidth - menu.offsetWidth - gap));
+    const below = rect.bottom + gap;
+    const top = below + menu.offsetHeight <= window.innerHeight - gap
+        ? below : Math.max(gap, rect.top - menu.offsetHeight - gap);
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
 
     const vipRemainingEl = menu.querySelector("#vipRemaining");
     let vipCountdownInterval = null;

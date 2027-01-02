@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#08070d">
+    <meta name="theme-color" content="#09203a">
     <meta name="description" content="Rayko Stream — Films, séries et animes.">
     <title>Rayko Stream — Accueil</title>
 
@@ -12,13 +12,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/player.css">
+    <link rel="stylesheet" href="/aura.css">
 </head>
 <body data-page="home">
-    <div class="background-effects">
-        <div class="background-glow glow-one"></div>
-        <div class="background-glow glow-two"></div>
-        <div class="background-grid"></div>
-    </div>
+    <div class="background-effects" aria-hidden="true"></div>
 
     <header class="header">
         <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
@@ -26,18 +23,18 @@
                 <img src="/logo.png" alt="Logo Rayko Stream" width="42" height="42" decoding="async" fetchpriority="low" />
             </div>
             <div class="brand-text">
-                <span class="brand-name">RAYKO<span>STREAM</span></span>
-                <span class="brand-subtitle">YOUR UNIVERSE OF ENTERTAINMENT</span>
+                <span class="brand-name">Rayko <span>Stream</span></span>
             </div>
         </a>
 
-        <nav class="header-nav">
+        <nav class="header-nav" aria-label="Navigation principale">
             <a href="/" class="nav-link active" id="homeNav">⌂ Accueil</a>
             <a href="/catalog" class="nav-link" id="catalogNav">▣ Catalogue</a>
-            <a href="/direct" class="nav-link" id="liveNav">📺 En Direct</a>
+            <a href="/direct" class="nav-link" id="liveNav"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#live"></use></svg> En direct</a>
         </nav>
 
         <div class="header-right">
+            <a class="discord-button" aria-label="Discord" href="https://discord.gg/AspsuAy7DH" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-discord" aria-hidden="true"></i><span>Discord</span></a>
             <div class="api-status" id="apiStatus">
                 <span class="status-dot" id="apiIndicator"></span>
                 <span id="apiStatusText">Connexion API</span>
@@ -53,19 +50,18 @@
         <section class="search-section">
             <div class="section-heading">
                 <div>
-                    <span class="section-eyebrow">TROUVE TON PROCHAIN CONTENU</span>
                     <h2>Que veux-tu regarder ?</h2>
                 </div>
             </div>
             <form id="searchForm" class="search-form">
                 <div class="search-input-wrapper">
-                    <span class="search-icon">⌕</span>
-                    <input type="search" id="searchInput"
+                    <span class="search-icon"><svg class="interface-icon" aria-hidden="true"><use href="/interface-icons.svg#search"></use></svg></span>
+                    <input type="search" id="searchInput" aria-label="Rechercher un film, une série ou un anime"
                         placeholder="Rechercher un film, une série ou un anime..."
                         autocomplete="off" required>
                     <kbd>ENTER</kbd>
                 </div>
-                <button type="submit" id="searchButton" class="search-button">
+                <button type="submit" id="searchButton" aria-label="Rechercher" class="search-button">
                     <span>Rechercher</span>
                     <span class="button-arrow">→</span>
                 </button>
@@ -76,7 +72,6 @@
         <section id="resumeSection" class="resume-section">
             <div class="catalog-heading">
                 <div>
-                    <span class="section-eyebrow">CONTINUE OÙ TU T'ES ARRÊTÉ</span>
                     <h2>Reprendre la lecture</h2>
                 </div>
                 <button type="button" id="resumeClearAll" class="resume-clear">Tout effacer</button>
@@ -88,7 +83,7 @@
         </section>
 
         <div style="text-align:center; margin: 60px 0;">
-            <a href="/catalog" class="hero-button" style="display:inline-flex; align-items:center; gap:9px; padding:13px 24px; border-radius:6px; background:white; color:#08070d; font-size:14px; font-weight:800; text-decoration:none;">
+            <a href="/catalog" class="hero-button">
                 <span class="play-icon">▶</span> Explorer le catalogue
             </a>
         </div>
